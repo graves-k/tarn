@@ -14,7 +14,6 @@ export function Layout() {
         <header className="header">
           <h1>Tarn</h1>
           <nav aria-label="Pages">
-            <Link to="/">Data</Link>
             <Link to="/profile">Profile</Link>
             <Link to="/export">Export</Link>
           </nav>
