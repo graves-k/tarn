@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { useCesium } from "resium";
 
 import { useMap } from "./map-context";
-import type { Path, Position } from "./path";
+import { close, type Path, type Position } from "./path";
 import { PathLine } from "./PathLine";
 
 /** Clicks closer than this to the last point are ignored, such as the second of a double-click. */
@@ -42,7 +42,7 @@ function isLastPoint(scene: Scene, draft: Path, screen: Cartesian2): boolean {
 /** Adds a point per click, and previews the next segment. */
 export function DrawPath({ draft }: { draft: Path }) {
   const { scene } = useCesium();
-  const { setDraft, finishDrawing, cancelDrawing } = useMap();
+  const { drawingKind, setDraft, finishDrawing, cancelDrawing } = useMap();
   const [cursor, setCursor] = useState<Position | null>(null);
 
   const addPoint = useEffectEvent((scene: Scene, screen: Cartesian2) => {
@@ -91,5 +91,6 @@ export function DrawPath({ draft }: { draft: Path }) {
   }, [scene]);
 
   const preview = cursor && draft.length > 0 ? [...draft, cursor] : draft;
-  return <PathLine path={preview} />;
+  const isArea = drawingKind === "area" && preview.length >= 3;
+  return <PathLine path={isArea ? close(preview) : preview} />;
 }

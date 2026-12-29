@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Tarn is a set of terrain tools on a 3D globe. Terrain profiles work. GeoTIFF exports and pond siting are not built yet.
+Tarn is a set of terrain tools on a 3D globe. Terrain profiles and GeoTIFF exports work. Pond siting is not built yet.
 
 ## Commands
 
@@ -26,6 +26,8 @@ uv run pytest apps/api/tests/test_api.py::test_list_datasets    # One test
 
 Python tests need neither a database nor the network. Web tests (Vitest) cover plain functions only, such as WKT parsing: `pnpm --filter @tarn/web exec vitest run src/map/path.test.ts`.
 
+`.devcontainer` has the same tools plus Docker-in-Docker. Keep its uv and pnpm versions in step with `docker/`. On Windows it must be cloned into a volume, because `--watch` gets no change events from a mounted Windows folder.
+
 ## Architecture
 
 The repo holds two workspaces side by side: pnpm (`apps/web`, `packages/api-client`) and uv (`apps/api`, `apps/worker`, `db`, `packages/stac`, `packages/terrain`).
@@ -33,6 +35,7 @@ The repo holds two workspaces side by side: pnpm (`apps/web`, `packages/api-clie
 - **Types flow from Python to the web app.** Pydantic models in `apps/api` produce `packages/api-client/openapi.json`, which produces `src/schema.d.ts`; the web app calls the API through that typed client. After changing an endpoint or model, run `pnpm generate:api` and commit both generated files, or CI fails. API function names become the operation ids.
 - **`packages/terrain` is the shared core.** Its `datasets.py` is the only list of elevation datasets, used by the API and the CLI. Dataset ids match Planetary Computer collection ids. Terrain algorithms belong here too.
 - **Profiles read PostGIS first, then the source files.** `tarn_stac.elevation` samples the stored rasters that intersect the path. Only if some points still have no value does it search Planetary Computer, reading just the blocks it needs over HTTP. The API then queues a `load_raster` job for each remote raster it used (at most 20 per profile), and the worker copies the whole file into PostGIS. Newer surveys win within each source, but stored rasters win over the catalog, even when the catalog has a newer one.
+- **Exports use the same order of sources.** `POST /api/exports` joins rasters over a polygon (`tarn_stac.mosaic`), on the pixel grid and in the coordinate system of the first raster found, so rasters that share a grid aren't resampled. The GeoTIFF and its preview PNG (`tarn_stac.export`) go in the `exports` table, and the next export deletes those over a day old. It runs within the request, so `MAX_PIXELS` limits the area.
 - **Stored rasters** are a row in `rasters` plus 256-pixel tiles in `raster_tiles`, loaded in one transaction, so a visible row is complete. Tiles without data are left out. `tarn_stac.raster_wkb` converts pixels to and from PostGIS's binary format.
 - **The globe stays mounted across pages.** `Layout.tsx` owns it, and pages render a `.panel` and optional `.results` around it. Pages change what the globe shows through `useMap()` in `apps/web/src/map`.
 - **Postgres is also the job queue.** `apps/worker` runs Procrastinate tasks, so there is no Redis or other broker. Long-running raster work belongs in the worker.
@@ -58,4 +61,4 @@ Flyway runs the plain SQL files in `db/migrations`, named like `V3__add_rasters.
 - **The API uses a synchronous psycopg pool on purpose.** Write database endpoints as `def`, not `async def`, so blocking work stays in FastAPI's thread pool.
 - **Cesium's static files** are copied to `/cesium/` by `apps/web/vite.config.ts`. The globe uses OpenStreetMap imagery, so it needs no Cesium ion token.
 - **TypeScript stays on 5.x** because `openapi-typescript` requires it.
-- **The pnpm version is set twice:** `packageManager` in `package.json` and `docker/web.Dockerfile`.
+- **The pnpm version is set three times:** `packageManager` in `package.json`, `docker/web.Dockerfile`, and `.devcontainer/Dockerfile`.

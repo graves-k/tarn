@@ -1,10 +1,38 @@
 # Tarn
 
-Terrain tools on a 3D globe. Profiles work today; the rest is planned:
+Terrain tools on a 3D globe. Profiles and exports work today; pond siting is planned:
 
 1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
-2. **Exports:** preview an area's terrain and download it as a GeoTIFF.
+2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
 3. **Pond siting:** find the best places in an area to build a pond.
+
+## Screenshots
+
+![Terrain Profile](screenshots/terrain-profile.png)
+
+![Export Mosaics](screenshots/terrain-export.png)
+
+## Quickstart
+
+With Node 24+, [pnpm](https://pnpm.io/installation), and
+[uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run these from the
+repository root. The devcontainer already has the tools and has installed the packages.
+
+```sh
+# Install packages
+pnpm install
+uv sync
+
+# Run the tests
+uv run pytest    # Python
+pnpm -r test     # Web
+pnpm check       # All tests, plus formatting, lint, and type checks
+
+# Build the web app for production, into apps/web/dist
+pnpm build
+```
+
+The tests need neither Docker nor a database. To start the app, see [Run it](#run-it).
 
 ## Run it
 
@@ -27,8 +55,8 @@ Search Planetary Computer for terrain data that intersects a point, line, or are
 docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 ```
 
-The first profile in an area reads from Planetary Computer, and a background job then loads the files it
-used into the database. Later profiles there read from the database. A NASADEM or lidar file takes up
+The first profile or export in an area reads from Planetary Computer, and a background job then loads the files it
+used into the database. Later ones there read from the database. A NASADEM or lidar file takes up
 roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
 
 ```sh
@@ -58,6 +86,12 @@ then:
 pnpm install
 uv sync
 ```
+
+Or use the devcontainer, which has all of these and its own Docker. With VS Code's
+[Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+extension, run **Dev Containers: Clone Repository in Container Volume**. On Windows, don't use
+**Reopen in Container**: Windows folders don't report file changes to containers, so `--watch` won't
+see edits. The devcontainer has its own database, and uses the same ports as an app running outside it.
 
 | Command             | What it does                                            |
 | ------------------- | ------------------------------------------------------- |

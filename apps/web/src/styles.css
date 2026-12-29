@@ -39,6 +39,7 @@ small {
 }
 
 button,
+.button,
 input,
 select,
 textarea {
@@ -59,7 +60,8 @@ button:disabled {
   opacity: 0.5;
 }
 
-button.primary {
+button.primary,
+.button.primary {
   border-color: #2370cd;
   background: #2370cd;
   color: #fff;
@@ -97,19 +99,6 @@ button.primary {
   grid-area: panel;
   padding: 1rem;
   overflow-y: auto;
-}
-
-.panel ul {
-  padding: 0;
-  list-style: none;
-}
-
-.panel li {
-  margin-block: 0.75rem;
-}
-
-.panel li small {
-  display: block;
 }
 
 .form {
@@ -278,6 +267,32 @@ button.primary {
 
 .tooltip span {
   color: var(--text-secondary);
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  margin: 0.75rem 0;
+}
+
+.button {
+  text-decoration: none;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend .ramp {
+  width: 10rem;
+  height: 0.75rem;
+  border-radius: 2px;
 }
 
 .results details {
