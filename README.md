@@ -1,8 +1,8 @@
 # Tarn
 
-Terrain tools on a 3D globe. Tarn is at the scaffold stage. Planned features:
+Terrain tools on a 3D globe. Profiles work today; the rest is planned:
 
-1. **Profiles:** plot the terrain between waypoints.
+1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
 2. **Exports:** preview an area's terrain and download it as a GeoTIFF.
 3. **Pond siting:** find the best places in an area to build a pond.
 
@@ -20,10 +20,19 @@ docker compose up --build --watch
 Database migrations run at startup, and code changes reach the running containers automatically.
 Add `--volumes` to `docker compose down` to also delete the database.
 
-Search Planetary Computer for terrain data that covers an area:
+Search Planetary Computer for terrain data that intersects a point, line, or area, given as
+[WKT](https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry) with longitude first:
 
 ```sh
-docker compose run --rm --build cli search nasadem --bbox=-105.3,39.9,-105.2,40
+docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
+```
+
+The first profile in an area reads from Planetary Computer, and a background job then loads the files it
+used into the database. Later profiles there read from the database. A NASADEM or lidar file takes up
+roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
+
+```sh
+docker compose exec db psql -U tarn -c "TRUNCATE rasters CASCADE"
 ```
 
 ## Layout

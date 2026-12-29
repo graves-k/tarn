@@ -5,6 +5,85 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/profiles": {
+      "post": {
+        "summary": "Create Profile",
+        "description": "Measure the terrain along a path.\n\nRasters that weren't in the database yet are loaded into it in the background.",
+        "operationId": "create_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The path needs too much data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The dataset has no data along the path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The terrain data source is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Get Health",
@@ -82,6 +161,10 @@
           "supports_pond_siting": {
             "type": "boolean",
             "title": "Supports Pond Siting"
+          },
+          "coverage": {
+            "type": "string",
+            "title": "Coverage"
           }
         },
         "type": "object",
@@ -90,9 +173,23 @@
           "title",
           "resolution_m",
           "vertical_datum",
-          "supports_pond_siting"
+          "supports_pond_siting",
+          "coverage"
         ],
         "title": "DatasetSummary"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
       },
       "Health": {
         "properties": {
@@ -112,6 +209,239 @@
           "postgis_raster_version"
         ],
         "title": "Health"
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Problem"
+      },
+      "Profile": {
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "vertical_datum": {
+            "$ref": "#/components/schemas/VerticalDatum"
+          },
+          "spacing_m": {
+            "type": "number",
+            "title": "Spacing M"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/ProfileStatistics"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ProfilePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "vertical_datum",
+          "spacing_m",
+          "statistics",
+          "points",
+          "sources"
+        ],
+        "title": "Profile"
+      },
+      "ProfilePoint": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "elevation_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "longitude",
+          "latitude",
+          "elevation_m"
+        ],
+        "title": "ProfilePoint"
+      },
+      "ProfileRequest": {
+        "properties": {
+          "wkt": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Wkt"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "spacing_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spacing M"
+          },
+          "min_climb_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Min Climb M",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "wkt",
+          "dataset"
+        ],
+        "title": "ProfileRequest"
+      },
+      "ProfileStatistics": {
+        "properties": {
+          "length_m": {
+            "type": "number",
+            "title": "Length M"
+          },
+          "min_elevation_m": {
+            "type": "number",
+            "title": "Min Elevation M"
+          },
+          "min_elevation_distance_m": {
+            "type": "number",
+            "title": "Min Elevation Distance M"
+          },
+          "max_elevation_m": {
+            "type": "number",
+            "title": "Max Elevation M"
+          },
+          "max_elevation_distance_m": {
+            "type": "number",
+            "title": "Max Elevation Distance M"
+          },
+          "mean_elevation_m": {
+            "type": "number",
+            "title": "Mean Elevation M"
+          },
+          "net_change_m": {
+            "type": "number",
+            "title": "Net Change M"
+          },
+          "ascent_m": {
+            "type": "number",
+            "title": "Ascent M"
+          },
+          "descent_m": {
+            "type": "number",
+            "title": "Descent M"
+          },
+          "steepest_climb_percent": {
+            "type": "number",
+            "title": "Steepest Climb Percent"
+          },
+          "steepest_descent_percent": {
+            "type": "number",
+            "title": "Steepest Descent Percent"
+          },
+          "coverage_percent": {
+            "type": "number",
+            "title": "Coverage Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "length_m",
+          "min_elevation_m",
+          "min_elevation_distance_m",
+          "max_elevation_m",
+          "max_elevation_distance_m",
+          "mean_elevation_m",
+          "net_change_m",
+          "ascent_m",
+          "descent_m",
+          "steepest_climb_percent",
+          "steepest_descent_percent",
+          "coverage_percent"
+        ],
+        "title": "ProfileStatistics"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       },
       "VerticalDatum": {
         "type": "string",
