@@ -1,12 +1,14 @@
 """Find terrain rasters in the Planetary Computer STAC catalog."""
 
+from datetime import UTC, datetime
+
 import planetary_computer  # pyright: ignore[reportMissingTypeStubs]
 import shapely
 from pystac import Item
 from pystac_client import Client
 from shapely.geometry import mapping
 from shapely.geometry.base import BaseGeometry
-from tarn_terrain.datasets import DatasetId
+from tarn_terrain.datasets import DatasetId, get_dataset
 
 CATALOG_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 
@@ -28,12 +30,22 @@ def parse_wkt(value: str) -> BaseGeometry:
 
 
 def search_items(dataset_id: DatasetId, area: BaseGeometry, limit: int) -> list[Item]:
-    """Return up to ``limit`` items that intersect ``area``.
+    """Return up to ``limit`` items that intersect ``area``, sorted newest first.
 
     Asset URLs are signed and expire, so don't store them.
     """
     client = Client.open(CATALOG_URL, modifier=planetary_computer.sign_inplace)
+    gsd = get_dataset(dataset_id).catalog_gsd
     search = client.search(
-        collections=[dataset_id.value], intersects=mapping(area), max_items=limit
+        collections=[dataset_id.value],
+        intersects=mapping(area),
+        query=None if gsd is None else {"gsd": {"eq": gsd}},
+        max_items=limit,
     )
-    return list(search.items())
+    return sorted(search.items(), key=acquired, reverse=True)
+
+
+def acquired(item: Item) -> datetime:
+    """When the item's data was collected, or the end of that period."""
+    date = item.common_metadata.end_datetime or item.datetime
+    return date or datetime.min.replace(tzinfo=UTC)

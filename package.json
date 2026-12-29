@@ -12,7 +12,7 @@
     "generate:api": "uv run python -m tarn_api.export_openapi packages/api-client/openapi.json && pnpm --filter @tarn/api-client generate",
     "build": "pnpm -r build",
     "check": "pnpm check:web && pnpm check:python",
-    "check:web": "prettier --check . && eslint . && pnpm -r typecheck",
+    "check:web": "prettier --check . && eslint . && pnpm -r typecheck && pnpm -r test",
     "check:python": "uv run ruff format --check && uv run ruff check && uv run pyright && uv run pytest",
     "format": "prettier --write . && uv run ruff format && uv run ruff check --fix"
   },

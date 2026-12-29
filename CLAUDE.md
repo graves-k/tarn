@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Tarn is a set of terrain tools on a 3D globe. It is at the scaffold stage: the services run and talk to each other, but terrain profiles, GeoTIFF exports, pond siting, and raster ingestion are not built yet, and there are no terrain tables.
+Tarn is a set of terrain tools on a 3D globe. Terrain profiles work. GeoTIFF exports, pond siting, and raster ingestion are not built yet, and there are no terrain tables.
 
 ## Commands
 
@@ -15,7 +15,7 @@ docker compose down --volumes         # Stop and delete the database
 docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 
 pnpm check                            # Everything CI checks except the builds and the generated client
-pnpm check:web                        # Prettier, ESLint, tsc
+pnpm check:web                        # Prettier, ESLint, tsc, Vitest
 pnpm check:python                     # Ruff, strict Pyright, pytest
 pnpm format                           # Fix formatting and lint
 pnpm build                            # Production web build
@@ -24,7 +24,7 @@ pnpm generate:api                     # Regenerate the TypeScript client
 uv run pytest apps/api/tests/test_api.py::test_list_datasets    # One test
 ```
 
-Python tests need neither a database nor the network. There are no web tests yet.
+Python tests need neither a database nor the network. Web tests (Vitest) cover plain functions only, such as WKT parsing: `pnpm --filter @tarn/web exec vitest run src/map/path.test.ts`.
 
 ## Architecture
 
@@ -32,6 +32,8 @@ The repo holds two workspaces side by side: pnpm (`apps/web`, `packages/api-clie
 
 - **Types flow from Python to the web app.** Pydantic models in `apps/api` produce `packages/api-client/openapi.json`, which produces `src/schema.d.ts`; the web app calls the API through that typed client. After changing an endpoint or model, run `pnpm generate:api` and commit both generated files, or CI fails. API function names become the operation ids.
 - **`packages/terrain` is the shared core.** Its `datasets.py` is the only list of elevation datasets, used by the API and the CLI. Dataset ids match Planetary Computer collection ids. Terrain algorithms belong here too.
+- **Profiles read the source files directly.** `POST /api/profiles` samples the path (`tarn_terrain.profile`), finds the rasters that cover it, and reads only the blocks it needs from Planetary Computer (`tarn_stac.elevation`). PostGIS isn't involved. Newer surveys win where rasters overlap.
+- **The globe stays mounted across pages.** `Layout.tsx` owns it, and pages render a `.panel` and optional `.results` around it. Pages change what the globe shows through `useMap()` in `apps/web/src/map`.
 - **Postgres is also the job queue.** `apps/worker` runs Procrastinate tasks, so there is no Redis or other broker. Long-running raster work belongs in the worker.
 - **The browser only talks to the web origin.** Vite proxies `/api` to the API (`API_URL` in Compose, `127.0.0.1:8000` otherwise), so there is no CORS setup.
 - **One Python image** (`docker/python.Dockerfile`) serves `api`, `worker`, and `cli`; Compose picks the command.
@@ -49,6 +51,8 @@ Flyway runs the plain SQL files in `db/migrations`, named like `V3__add_rasters.
 ## Things to know
 
 - **Vertical datums differ.** 3DEP heights are NAVD88, NASADEM's are EGM96, and Cesium expects heights above the ellipsoid. Convert before mixing datasets or drawing on the globe.
+- **Catalog locations can be wrong.** For example, a lidar survey named `CA_AlamedaCo_2006` (California) is catalogued in Colorado. Show users which source files a result came from.
+- **`3dep-seamless` mixes 10 m and 30 m files.** `catalog_gsd` in `datasets.py` keeps only the 10 m ones.
 - **Planetary Computer asset URLs are signed and expire.** Don't store them.
 - **The API uses a synchronous psycopg pool on purpose.** Write database endpoints as `def`, not `async def`, so blocking work stays in FastAPI's thread pool.
 - **Cesium's static files** are copied to `/cesium/` by `apps/web/vite.config.ts`. The globe uses OpenStreetMap imagery, so it needs no Cesium ion token.
