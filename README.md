@@ -27,6 +27,14 @@ Search Planetary Computer for terrain data that intersects a point, line, or are
 docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 ```
 
+The first profile in an area reads from Planetary Computer, and a background job then loads the files it
+used into the database. Later profiles there read from the database. A NASADEM or lidar file takes up
+roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
+
+```sh
+docker compose exec db psql -U tarn -c "TRUNCATE rasters CASCADE"
+```
+
 ## Layout
 
 | Path                  | Contents                                             |

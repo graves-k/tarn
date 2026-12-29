@@ -10,6 +10,7 @@ dependencies = [
     "tarn-db",
     "tarn-stac",
     "tarn-terrain",
+    "tarn-worker",
     "uvicorn>=0.58.0",
 ]
 

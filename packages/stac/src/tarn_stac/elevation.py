@@ -1,32 +1,33 @@
-"""Read elevations straight from the source rasters."""
+"""Read elevations from PostGIS, and from the source rasters for whatever it doesn't have."""
 
-# Rasterio has no type information, so this module keeps it behind typed functions.
+# Rasterio has no type information.
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 import rasterio
-import rasterio.warp
 import requests
-from numpy.typing import NDArray
+import shapely
+from psycopg_pool import ConnectionPool
+from pystac import Item
 from pystac_client.exceptions import APIError
 from rasterio.errors import RasterioError
 from rasterio.windows import Window
-from shapely.geometry import LineString
+from shapely.geometry import LineString, MultiPoint, shape
 from tarn_terrain.datasets import Dataset
 
+from tarn_stac.sampling import FloatArray, Grid, sample_grid
 from tarn_stac.search import search_items
-
-type FloatArray = NDArray[np.float64]
+from tarn_stac.store import find_rasters, sample_stored
 
 MAX_RASTERS = 100
 MAX_SEARCH_VERTICES = 200
-READ_BLOCK = 512
-"""Pixels are read in blocks of this size, so a diagonal path doesn't load a whole raster."""
+FOOTPRINT_MARGIN = 0.001
+"""Degrees. Catalog footprints can be slightly smaller than their rasters."""
 
 GDAL_OPTIONS: dict[str, Any] = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
@@ -44,89 +45,99 @@ class TooManyRastersError(ValueError):
     """The path crosses more rasters than one request may read."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Elevations:
     values_m: FloatArray
     """NaN where the dataset has no data."""
-    item_ids: list[str]
+    item_ids: list[str] = field(default_factory=list[str])
     """The STAC items that supplied at least one value."""
+    remote_item_ids: list[str] = field(default_factory=list[str])
+    """The subset of ``item_ids`` that isn't in the database yet."""
+
+    def fill(self, item_id: str, values: FloatArray) -> bool:
+        """Use a raster's values where there are none yet. Return whether any were used."""
+        missing = np.isnan(self.values_m) & ~np.isnan(values)
+        if not missing.any():
+            return False
+        self.values_m[missing] = values[missing]
+        self.item_ids.append(item_id)
+        return True
 
 
-def read_elevations(dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray) -> Elevations:
-    """Read elevations at points along a path. Newer rasters win where they overlap."""
-    step = max(1, len(longitudes) // MAX_SEARCH_VERTICES)
-    vertices = list(zip(longitudes[::step].tolist(), latitudes[::step].tolist(), strict=True))
-    vertices.append((float(longitudes[-1]), float(latitudes[-1])))
+def read_elevations(
+    pool: ConnectionPool, dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray
+) -> Elevations:
+    """Read elevations at points along a path.
+
+    Stored rasters come first, then the catalog's. Within each, newer rasters win.
+    """
+    path = search_path(longitudes, latitudes)
+    elevations = Elevations(np.full(len(longitudes), np.nan))
+
+    # Give the connection back before the slow requests to the catalog.
+    with pool.connection() as connection:
+        stored = find_rasters(connection, dataset.id, path, MAX_RASTERS + 1)
+        check_count(len(stored))
+        for raster in stored:
+            values = sample_stored(connection, raster, longitudes, latitudes)
+            elevations.fill(raster.item_id, values)
+
+    missing = np.isnan(elevations.values_m)
+    if not missing.any():
+        return elevations
+
     try:
-        items = search_items(dataset.id, LineString(vertices), MAX_RASTERS + 1)
+        found = search_items(dataset.id, path, MAX_RASTERS + 1)
     except (APIError, requests.RequestException) as error:
         raise SourceUnavailableError("the terrain catalog is unavailable") from error
-    if len(items) > MAX_RASTERS:
-        raise TooManyRastersError("the path is too long for this data source")
+    check_count(len(found))
+    stored_ids = {raster.item_id for raster in stored}
+    points = MultiPoint(np.column_stack((longitudes[missing], latitudes[missing])))
+    items = [item for item in found if item.id not in stored_ids and is_near(item, points)]
 
-    def read(href: str) -> FloatArray:
-        return sample_raster(href, longitudes, latitudes)
+    def read(item: Item) -> FloatArray:
+        return sample_raster(item.assets[dataset.asset_key].href, longitudes, latitudes)
 
     try:
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            rasters = list(pool.map(read, [item.assets[dataset.asset_key].href for item in items]))
+        with ThreadPoolExecutor(max_workers=8) as threads:
+            rasters = list(threads.map(read, items))
     except RasterioError as error:
         raise SourceUnavailableError("a source raster could not be read") from error
 
-    values = np.full(len(longitudes), np.nan)
-    item_ids: list[str] = []
-    for item, raster in zip(items, rasters, strict=True):
-        fill = np.isnan(values) & ~np.isnan(raster)
-        if fill.any():
-            values[fill] = raster[fill]
-            item_ids.append(item.id)
-    return Elevations(values, item_ids)
+    for item, values in zip(items, rasters, strict=True):
+        if elevations.fill(item.id, values):
+            elevations.remote_item_ids.append(item.id)
+    return elevations
+
+
+def search_path(longitudes: FloatArray, latitudes: FloatArray) -> LineString:
+    """Join the points into a line, simple enough to send to the catalog."""
+    step = max(1, len(longitudes) // MAX_SEARCH_VERTICES)
+    vertices = list(zip(longitudes[::step].tolist(), latitudes[::step].tolist(), strict=True))
+    vertices.append((float(longitudes[-1]), float(latitudes[-1])))
+    return LineString(vertices)
+
+
+def check_count(rasters: int) -> None:
+    if rasters > MAX_RASTERS:
+        raise TooManyRastersError("the path is too long for this data source")
+
+
+def is_near(item: Item, points: MultiPoint) -> bool:
+    if item.geometry is None:
+        return True
+    return bool(shapely.dwithin(shape(item.geometry), points, FOOTPRINT_MARGIN))
 
 
 def sample_raster(href: str, longitudes: FloatArray, latitudes: FloatArray) -> FloatArray:
-    """Interpolate a raster at points. Points outside it, or without data, are NaN."""
-    values = np.full(len(longitudes), np.nan)
+    """Interpolate a raster file at points. Points outside it, or without data, are NaN."""
     with rasterio.Env(**GDAL_OPTIONS), rasterio.open(href) as source:
-        xs, ys, *_ = rasterio.warp.transform("EPSG:4326", source.crs, longitudes, latitudes)
-        inverse = ~source.transform
-        x, y = np.asarray(xs), np.asarray(ys)
-        # Measured from the center of the first pixel.
-        columns = inverse.a * x + inverse.b * y + inverse.c - 0.5
-        rows = inverse.d * x + inverse.e * y + inverse.f - 0.5
-        width, height = int(source.width), int(source.height)
-        inside = np.flatnonzero(
-            (columns >= -0.5) & (columns <= width - 0.5) & (rows >= -0.5) & (rows <= height - 0.5)
-        )
-        columns = np.clip(columns[inside], 0, width - 1)
-        rows = np.clip(rows[inside], 0, height - 1)
-        left = np.minimum(columns.astype(np.int64), max(0, width - 2))
-        top = np.minimum(rows.astype(np.int64), max(0, height - 2))
 
-        blocks = (top // READ_BLOCK) * width + left // READ_BLOCK
-        for block in np.unique(blocks):
-            here = blocks == block
-            block_left, block_top = int(left[here].min()), int(top[here].min())
-            window = Window(
-                block_left,  # pyright: ignore[reportCallIssue]
-                block_top,
-                min(int(left[here].max()) + 2, width) - block_left,
-                min(int(top[here].max()) + 2, height) - block_top,
-            )
-            pixels = source.read(1, window=window, masked=True).astype(np.float64).filled(np.nan)
-            values[inside[here]] = interpolate(
-                pixels, rows[here] - block_top, columns[here] - block_left
-            )
-    return values
+        def read(top: int, left: int, height: int, width: int) -> FloatArray:
+            window = Window(left, top, width, height)  # pyright: ignore[reportCallIssue]
+            pixels = source.read(1, window=window, masked=True)
+            return pixels.astype(np.float64).filled(np.nan)
 
-
-def interpolate(pixels: FloatArray, rows: FloatArray, columns: FloatArray) -> FloatArray:
-    """Interpolate linearly between pixel centers, or use the nearest pixel beside missing data."""
-    height, width = pixels.shape
-    top, left = rows.astype(np.int64), columns.astype(np.int64)
-    bottom, right = np.minimum(top + 1, height - 1), np.minimum(left + 1, width - 1)
-    down, across = rows - top, columns - left
-    upper = pixels[top, left] * (1 - across) + pixels[top, right] * across
-    lower = pixels[bottom, left] * (1 - across) + pixels[bottom, right] * across
-    values = upper * (1 - down) + lower * down
-    nearest = pixels[np.rint(rows).astype(np.int64), np.rint(columns).astype(np.int64)]
-    return np.where(np.isnan(values), nearest, values)
+        a, b, c, d, e, f, *_ = source.transform
+        grid = Grid(source.crs, (a, b, c, d, e, f), int(source.width), int(source.height))
+        return sample_grid(grid, read, longitudes, latitudes)

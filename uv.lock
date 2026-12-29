@@ -1361,6 +1361,7 @@ dependencies = [
     { name = "tarn-db" },
     { name = "tarn-stac" },
     { name = "tarn-terrain" },
+    { name = "tarn-worker" },
     { name = "uvicorn" },
 ]
 
@@ -1372,6 +1373,7 @@ requires-dist = [
     { name = "tarn-db", editable = "db" },
     { name = "tarn-stac", editable = "packages/stac" },
     { name = "tarn-terrain", editable = "packages/terrain" },
+    { name = "tarn-worker", editable = "apps/worker" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 
@@ -1397,6 +1399,8 @@ source = { editable = "packages/stac" }
 dependencies = [
     { name = "numpy" },
     { name = "planetary-computer" },
+    { name = "psycopg", extra = ["binary", "pool"] },
+    { name = "pyproj" },
     { name = "pystac" },
     { name = "pystac-client" },
     { name = "rasterio" },
@@ -1410,6 +1414,8 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=2.6.0" },
     { name = "planetary-computer", specifier = ">=1.0.0" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
+    { name = "pyproj", specifier = ">=3.7.0" },
     { name = "pystac", specifier = ">=1.16.1" },
     { name = "pystac-client", specifier = ">=0.9.1" },
     { name = "rasterio", specifier = ">=1.5.2" },
@@ -1442,6 +1448,8 @@ dependencies = [
     { name = "procrastinate" },
     { name = "psycopg", extra = ["binary"] },
     { name = "tarn-db" },
+    { name = "tarn-stac" },
+    { name = "tarn-terrain" },
 ]
 
 [package.metadata]
@@ -1449,6 +1457,8 @@ requires-dist = [
     { name = "procrastinate", specifier = ">=3.12.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
     { name = "tarn-db", editable = "db" },
+    { name = "tarn-stac", editable = "packages/stac" },
+    { name = "tarn-terrain", editable = "packages/terrain" },
 ]
 
 [[package]]
