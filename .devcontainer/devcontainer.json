@@ -1,0 +1,36 @@
+{
+  "name": "Tarn",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    // Its own Docker, so Compose can mount files from the workspace. Its images and
+    // database are separate from the host's.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  // Packages are built for one operating system, so keep them apart from the host's.
+  "mounts": [
+    "source=tarn-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/node_modules,type=volume",
+    "source=tarn-web-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/apps/web/node_modules,type=volume",
+    "source=tarn-client-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/packages/api-client/node_modules,type=volume"
+  ],
+  "containerEnv": { "UV_PROJECT_ENVIRONMENT": "/home/node/.venv" },
+  "postCreateCommand": "sudo chown node node_modules apps/web/node_modules packages/api-client/node_modules && pnpm install --frozen-lockfile && uv sync --locked",
+  "forwardPorts": [5173, 8000, 5432],
+  "portsAttributes": {
+    "5173": { "label": "Web app" },
+    "8000": { "label": "API" },
+    "5432": { "label": "Postgres" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/node/.venv/bin/python"
+      }
+    }
+  }
+}
