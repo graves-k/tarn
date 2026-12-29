@@ -26,6 +26,8 @@ uv run pytest apps/api/tests/test_api.py::test_list_datasets    # One test
 
 Python tests need neither a database nor the network. Web tests (Vitest) cover plain functions only, such as WKT parsing: `pnpm --filter @tarn/web exec vitest run src/map/path.test.ts`.
 
+`.devcontainer` has the same tools plus Docker-in-Docker. Keep its uv and pnpm versions in step with `docker/`. On Windows it must be cloned into a volume, because `--watch` gets no change events from a mounted Windows folder.
+
 ## Architecture
 
 The repo holds two workspaces side by side: pnpm (`apps/web`, `packages/api-client`) and uv (`apps/api`, `apps/worker`, `db`, `packages/stac`, `packages/terrain`).
@@ -59,4 +61,4 @@ Flyway runs the plain SQL files in `db/migrations`, named like `V3__add_rasters.
 - **The API uses a synchronous psycopg pool on purpose.** Write database endpoints as `def`, not `async def`, so blocking work stays in FastAPI's thread pool.
 - **Cesium's static files** are copied to `/cesium/` by `apps/web/vite.config.ts`. The globe uses OpenStreetMap imagery, so it needs no Cesium ion token.
 - **TypeScript stays on 5.x** because `openapi-typescript` requires it.
-- **The pnpm version is set twice:** `packageManager` in `package.json` and `docker/web.Dockerfile`.
+- **The pnpm version is set three times:** `packageManager` in `package.json`, `docker/web.Dockerfile`, and `.devcontainer/Dockerfile`.
