@@ -6,6 +6,12 @@ Terrain tools on a 3D globe. Profiles and exports work today; pond siting is pla
 2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
 3. **Pond siting:** find the best places in an area to build a pond.
 
+## Screenshots
+
+![Terrain Profile](screenshots/terrain-profile.png)
+
+![Export Mosaics](screenshots/terrain-export.png)
+
 ## Quickstart
 
 With Node 24+, [pnpm](https://pnpm.io/installation), and
