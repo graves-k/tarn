@@ -6,6 +6,28 @@ Terrain tools on a 3D globe. Profiles and exports work today; pond siting is pla
 2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
 3. **Pond siting:** find the best places in an area to build a pond.
 
+## Quickstart
+
+With Node 24+, [pnpm](https://pnpm.io/installation), and
+[uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run these from the
+repository root. The devcontainer already has the tools and has installed the packages.
+
+```sh
+# Install packages
+pnpm install
+uv sync
+
+# Run the tests
+uv run pytest    # Python
+pnpm -r test     # Web
+pnpm check       # All tests, plus formatting, lint, and type checks
+
+# Build the web app for production, into apps/web/dist
+pnpm build
+```
+
+The tests need neither Docker nor a database. To start the app, see [Run it](#run-it).
+
 ## Run it
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
