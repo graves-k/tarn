@@ -8,6 +8,7 @@ dependencies = [
     "psycopg[binary,pool]>=3.3.11",
     "pydantic>=2.14.4",
     "tarn-db",
+    "tarn-stac",
     "tarn-terrain",
     "uvicorn>=0.58.0",
 ]

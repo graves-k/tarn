@@ -1,16 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api } from "./api";
+import { datasetsQuery } from "./api";
 
 export function DatasetList() {
-  const datasets = useQuery({
-    queryKey: ["datasets"],
-    queryFn: async ({ signal }) => {
-      const { data } = await api.GET("/api/datasets", { signal });
-      if (!data) throw new Error("Could not load datasets");
-      return data;
-    },
-  });
+  const datasets = useQuery(datasetsQuery);
 
   return (
     <section>
@@ -23,7 +16,10 @@ export function DatasetList() {
         <ul>
           {datasets.data.map((dataset) => (
             <li key={dataset.id}>
-              {dataset.title} <small>{dataset.resolution_m} m</small>
+              {dataset.title}
+              <small>
+                {dataset.resolution_m} m · {dataset.coverage}
+              </small>
             </li>
           ))}
         </ul>

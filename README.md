@@ -1,8 +1,8 @@
 # Tarn
 
-Terrain tools on a 3D globe. Tarn is at the scaffold stage. Planned features:
+Terrain tools on a 3D globe. Profiles work today; the rest is planned:
 
-1. **Profiles:** plot the terrain between waypoints.
+1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
 2. **Exports:** preview an area's terrain and download it as a GeoTIFF.
 3. **Pond siting:** find the best places in an area to build a pond.
 

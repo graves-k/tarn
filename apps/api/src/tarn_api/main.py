@@ -10,6 +10,8 @@ from pydantic import BaseModel
 from tarn_db.settings import DatabaseSettings
 from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum
 
+from tarn_api.profiles import router as profiles_router
+
 
 class Health(BaseModel):
     status: Literal["ok"]
@@ -22,6 +24,7 @@ class DatasetSummary(BaseModel):
     resolution_m: float
     vertical_datum: VerticalDatum
     supports_pond_siting: bool
+    coverage: str
 
 
 @asynccontextmanager
@@ -51,6 +54,7 @@ def operation_id(route: APIRoute) -> str:
 
 
 app = FastAPI(title="Tarn API", lifespan=lifespan, generate_unique_id_function=operation_id)
+app.include_router(profiles_router)
 
 
 @app.get("/api/health", responses={503: {"description": "Database unavailable"}})
@@ -75,6 +79,7 @@ def list_datasets() -> list[DatasetSummary]:
             resolution_m=dataset.resolution_m,
             vertical_datum=dataset.vertical_datum,
             supports_pond_siting=dataset.supports_pond_siting,
+            coverage=dataset.coverage,
         )
         for dataset in DATASETS
     ]

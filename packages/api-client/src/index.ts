@@ -2,7 +2,13 @@ import createClient, { type Client } from "openapi-fetch";
 
 import type { components, paths } from "./schema";
 
-export type DatasetSummary = components["schemas"]["DatasetSummary"];
+type Schemas = components["schemas"];
+
+export type DatasetId = Schemas["DatasetId"];
+export type DatasetSummary = Schemas["DatasetSummary"];
+export type Profile = Schemas["Profile"];
+export type ProfilePoint = Schemas["ProfilePoint"];
+export type ProfileRequest = Schemas["ProfileRequest"];
 
 export type TarnClient = Client<paths>;
 

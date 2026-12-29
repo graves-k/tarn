@@ -30,6 +30,10 @@ class Dataset:
     """Name of the STAC asset that holds the elevation raster."""
     supports_pond_siting: bool
     """Whether the data is detailed enough to resolve a pond."""
+    coverage: str
+    """Where the data exists, for people to read."""
+    catalog_gsd: int | None = None
+    """The ``gsd`` to filter by, for collections that mix resolutions."""
 
 
 DATASETS: tuple[Dataset, ...] = (
@@ -40,6 +44,7 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.NAVD88,
         asset_key="data",
         supports_pond_siting=True,
+        coverage="Parts of the United States",
     ),
     Dataset(
         id=DatasetId.SEAMLESS_3DEP,
@@ -48,6 +53,8 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.NAVD88,
         asset_key="data",
         supports_pond_siting=True,
+        coverage="United States",
+        catalog_gsd=10,
     ),
     Dataset(
         id=DatasetId.NASADEM,
@@ -56,6 +63,7 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.EGM96,
         asset_key="elevation",
         supports_pond_siting=False,
+        coverage="Land between 60°N and 56°S",
     ),
 )
 """Every dataset, most detailed first."""

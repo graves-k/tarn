@@ -9,6 +9,10 @@ ENV UV_COMPILE_BYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
 
+# Rasterio's bundled GDAL needs this system library.
+RUN apt-get update && apt-get install --yes --no-install-recommends libexpat1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --create-home tarn && install -d -o tarn -g tarn /app
 WORKDIR /app
 USER tarn

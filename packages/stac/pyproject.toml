@@ -4,9 +4,12 @@ version = "0.1.0"
 description = "STAC search and loading for terrain data"
 requires-python = ">=3.13"
 dependencies = [
+    "numpy>=2.6.0",
     "planetary-computer>=1.0.0",
     "pystac>=1.16.1",
     "pystac-client>=0.9.1",
+    "rasterio>=1.5.2",
+    "requests>=2.34.2",
     "shapely>=2.2.0",
     "tarn-terrain",
     "typer>=0.31.0",
