@@ -101,19 +101,6 @@ button.primary,
   overflow-y: auto;
 }
 
-.panel ul {
-  padding: 0;
-  list-style: none;
-}
-
-.panel li {
-  margin-block: 0.75rem;
-}
-
-.panel li small {
-  display: block;
-}
-
 .form {
   display: grid;
   gap: 1.25rem;
