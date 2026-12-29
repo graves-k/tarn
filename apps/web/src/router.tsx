@@ -4,6 +4,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 
+import { ExportPage } from "./export/ExportPage";
 import { HomePage } from "./HomePage";
 import { Layout } from "./Layout";
 import { ProfilePage } from "./profile/ProfilePage";
@@ -20,6 +21,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/profile",
     component: ProfilePage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/export",
+    component: ExportPage,
   }),
 ]);
 

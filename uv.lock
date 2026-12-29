@@ -1356,8 +1356,11 @@ version = "0.1.0"
 source = { editable = "apps/api" }
 dependencies = [
     { name = "fastapi" },
+    { name = "numpy" },
+    { name = "procrastinate" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic" },
+    { name = "shapely" },
     { name = "tarn-db" },
     { name = "tarn-stac" },
     { name = "tarn-terrain" },
@@ -1368,8 +1371,11 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.170.3" },
+    { name = "numpy", specifier = ">=2.6.0" },
+    { name = "procrastinate", specifier = ">=3.12.0" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
     { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "shapely", specifier = ">=2.2.0" },
     { name = "tarn-db", editable = "db" },
     { name = "tarn-stac", editable = "packages/stac" },
     { name = "tarn-terrain", editable = "packages/terrain" },

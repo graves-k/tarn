@@ -32,7 +32,7 @@
             }
           },
           "400": {
-            "description": "The path needs too much data",
+            "description": "The request needs too much data",
             "content": {
               "application/json": {
                 "schema": {
@@ -42,7 +42,7 @@
             }
           },
           "404": {
-            "description": "The dataset has no data along the path",
+            "description": "The dataset has no data there",
             "content": {
               "application/json": {
                 "schema": {
@@ -63,6 +63,179 @@
           },
           "503": {
             "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exports": {
+      "post": {
+        "summary": "Create Export",
+        "description": "Join a dataset's rasters over an area, and clip them to it.\n\nRasters that weren't in the database yet are loaded into it in the background.",
+        "operationId": "create_export",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request needs too much data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The dataset has no data there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The terrain data source is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exports/{export_id}/terrain.tif": {
+      "get": {
+        "summary": "Download Export",
+        "description": "Download an export as a GeoTIFF.",
+        "operationId": "download_export",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Export Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/tiff": {}
+            }
+          },
+          "404": {
+            "description": "The export doesn't exist or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exports/{export_id}/preview.png": {
+      "get": {
+        "summary": "Get Export Preview",
+        "description": "Get a picture of an export, to lay over a map.",
+        "operationId": "get_export_preview",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Export Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "The export doesn't exist or has expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -178,6 +351,92 @@
         ],
         "title": "DatasetSummary"
       },
+      "Export": {
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "vertical_datum": {
+            "$ref": "#/components/schemas/VerticalDatum"
+          },
+          "crs": {
+            "type": "string",
+            "title": "Crs"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "min_elevation_m": {
+            "type": "number",
+            "title": "Min Elevation M"
+          },
+          "max_elevation_m": {
+            "type": "number",
+            "title": "Max Elevation M"
+          },
+          "coverage_percent": {
+            "type": "number",
+            "title": "Coverage Percent"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "tiff_url": {
+            "type": "string",
+            "title": "Tiff Url"
+          },
+          "tiff_bytes": {
+            "type": "integer",
+            "title": "Tiff Bytes"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "vertical_datum",
+          "crs",
+          "width",
+          "height",
+          "min_elevation_m",
+          "max_elevation_m",
+          "coverage_percent",
+          "sources",
+          "tiff_url",
+          "tiff_bytes",
+          "preview"
+        ],
+        "title": "Export"
+      },
+      "ExportRequest": {
+        "properties": {
+          "wkt": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Wkt"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetId"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wkt",
+          "dataset"
+        ],
+        "title": "ExportRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -209,6 +468,47 @@
           "postgis_raster_version"
         ],
         "title": "Health"
+      },
+      "Preview": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "west": {
+            "type": "number",
+            "title": "West"
+          },
+          "south": {
+            "type": "number",
+            "title": "South"
+          },
+          "east": {
+            "type": "number",
+            "title": "East"
+          },
+          "north": {
+            "type": "number",
+            "title": "North"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Colors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "west",
+          "south",
+          "east",
+          "north",
+          "colors"
+        ],
+        "title": "Preview"
       },
       "Problem": {
         "properties": {

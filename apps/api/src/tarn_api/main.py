@@ -12,6 +12,7 @@ from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum
 from tarn_worker.app import app as jobs
 
 from tarn_api.database import Pool
+from tarn_api.exports import router as exports_router
 from tarn_api.profiles import router as profiles_router
 
 
@@ -50,6 +51,7 @@ def operation_id(route: APIRoute) -> str:
 
 app = FastAPI(title="Tarn API", lifespan=lifespan, generate_unique_id_function=operation_id)
 app.include_router(profiles_router)
+app.include_router(exports_router)
 
 
 @app.get("/api/health", responses={503: {"description": "Database unavailable"}})
