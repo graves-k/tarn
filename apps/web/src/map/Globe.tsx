@@ -1,0 +1,44 @@
+import { ImageryLayer, OpenStreetMapImageryProvider } from "cesium";
+import { useState } from "react";
+import { Viewer } from "resium";
+
+import { DrawPath } from "./DrawPath";
+import { DrawToolbar } from "./DrawToolbar";
+import { useMap } from "./map-context";
+import { Marker, PathLine } from "./PathLine";
+import { ZoomToPath } from "./ZoomToPath";
+
+/** The 3D globe. Uses OpenStreetMap imagery, so no Cesium ion token is needed. */
+export function Globe() {
+  const { path, marker, draft, zoomTarget } = useMap();
+  const [baseLayer] = useState(
+    () =>
+      new ImageryLayer(
+        // Cesium's types don't declare that its providers extend ImageryProvider.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+        new OpenStreetMapImageryProvider({
+          url: "https://tile.openstreetmap.org/",
+        }),
+      ),
+  );
+
+  return (
+    <section className={draft ? "globe drawing" : "globe"} aria-label="Globe">
+      <Viewer
+        full
+        baseLayer={baseLayer}
+        baseLayerPicker={false}
+        geocoder={false}
+        animation={false}
+        timeline={false}
+        infoBox={false}
+        selectionIndicator={false}
+      >
+        {draft ? <DrawPath draft={draft} /> : path && <PathLine path={path} />}
+        {marker && <Marker position={marker} />}
+        {zoomTarget && <ZoomToPath path={zoomTarget} />}
+      </Viewer>
+      {draft && <DrawToolbar pointCount={draft.length} />}
+    </section>
+  );
+}

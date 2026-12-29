@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Profile
+         * @description Measure the terrain along a path.
+         *
+         *     Rasters that weren't in the database yet are loaded into it in the background.
+         */
+        post: operations["create_profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -64,6 +86,13 @@ export interface components {
             vertical_datum: components["schemas"]["VerticalDatum"];
             /** Supports Pond Siting */
             supports_pond_siting: boolean;
+            /** Coverage */
+            coverage: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
         };
         /** Health */
         Health: {
@@ -74,6 +103,87 @@ export interface components {
             status: "ok";
             /** Postgis Raster Version */
             postgis_raster_version: string;
+        };
+        /** Problem */
+        Problem: {
+            /** Detail */
+            detail: string;
+        };
+        /** Profile */
+        Profile: {
+            dataset: components["schemas"]["DatasetId"];
+            vertical_datum: components["schemas"]["VerticalDatum"];
+            /** Spacing M */
+            spacing_m: number;
+            statistics: components["schemas"]["ProfileStatistics"];
+            /** Points */
+            points: components["schemas"]["ProfilePoint"][];
+            /** Sources */
+            sources: string[];
+        };
+        /** ProfilePoint */
+        ProfilePoint: {
+            /** Distance M */
+            distance_m: number;
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+            /** Elevation M */
+            elevation_m: number | null;
+        };
+        /** ProfileRequest */
+        ProfileRequest: {
+            /** Wkt */
+            wkt: string;
+            dataset: components["schemas"]["DatasetId"];
+            /** Spacing M */
+            spacing_m?: number | null;
+            /**
+             * Min Climb M
+             * @default 3
+             */
+            min_climb_m: number;
+        };
+        /** ProfileStatistics */
+        ProfileStatistics: {
+            /** Length M */
+            length_m: number;
+            /** Min Elevation M */
+            min_elevation_m: number;
+            /** Min Elevation Distance M */
+            min_elevation_distance_m: number;
+            /** Max Elevation M */
+            max_elevation_m: number;
+            /** Max Elevation Distance M */
+            max_elevation_distance_m: number;
+            /** Mean Elevation M */
+            mean_elevation_m: number;
+            /** Net Change M */
+            net_change_m: number;
+            /** Ascent M */
+            ascent_m: number;
+            /** Descent M */
+            descent_m: number;
+            /** Steepest Climb Percent */
+            steepest_climb_percent: number;
+            /** Steepest Descent Percent */
+            steepest_descent_percent: number;
+            /** Coverage Percent */
+            coverage_percent: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * VerticalDatum
@@ -90,6 +200,75 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    create_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description The path needs too much data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dataset has no data along the path */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The terrain data source is unavailable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Database unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_health: {
         parameters: {
             query?: never;
