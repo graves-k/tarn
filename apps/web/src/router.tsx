@@ -2,9 +2,10 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  redirect,
 } from "@tanstack/react-router";
 
-import { HomePage } from "./HomePage";
+import { ExportPage } from "./export/ExportPage";
 import { Layout } from "./Layout";
 import { ProfilePage } from "./profile/ProfilePage";
 
@@ -14,12 +15,20 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
-    component: HomePage,
+    beforeLoad: () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- how the router redirects
+      throw redirect({ to: "/profile", replace: true });
+    },
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/profile",
     component: ProfilePage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/export",
+    component: ExportPage,
   }),
 ]);
 

@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 
-import { parseLineString, toLineString } from "./path";
+import {
+  close,
+  parseLineString,
+  parsePolygon,
+  toLineString,
+  toPolygon,
+} from "./path";
 
 test("reads a line string", () => {
   expect(
@@ -26,4 +32,24 @@ test.each([
 test("writes what it reads", () => {
   const wkt = "LINESTRING(-105.3 39.9, 0 0.000001)";
   expect(toLineString(parseLineString(wkt) ?? [])).toBe(wkt);
+});
+
+test.each([
+  "POLYGON((0 0, 1 0, 0 0))",
+  "POLYGON((0 0, 1 0, 1 1, 0 1))",
+  "POLYGON((0 0, 9 0, 9 9, 0 0), (3 1, 4 1, 4 2, 3 1))",
+  "LINESTRING(0 0, 1 0, 1 1, 0 0)",
+])("rejects %j as an area", (wkt) => {
+  expect(parsePolygon(wkt)).toBeNull();
+});
+
+test("closes and writes an area it can read", () => {
+  const corners = [
+    { longitude: 0, latitude: 0 },
+    { longitude: 1, latitude: 0 },
+    { longitude: 1, latitude: 1 },
+  ];
+  const wkt = toPolygon(close(corners));
+  expect(wkt).toBe("POLYGON((0 0, 1 0, 1 1, 0 0))");
+  expect(parsePolygon(wkt)).toEqual(close(corners));
 });

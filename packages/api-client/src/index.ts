@@ -6,6 +6,8 @@ type Schemas = components["schemas"];
 
 export type DatasetId = Schemas["DatasetId"];
 export type DatasetSummary = Schemas["DatasetSummary"];
+export type Export = Schemas["Export"];
+export type ExportRequest = Schemas["ExportRequest"];
 export type Profile = Schemas["Profile"];
 export type ProfilePoint = Schemas["ProfilePoint"];
 export type ProfileRequest = Schemas["ProfileRequest"];

@@ -3,22 +3,17 @@ from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from procrastinate.exceptions import ConnectorException
-from psycopg import Error as DatabaseError
-from psycopg_pool import PoolTimeout
 from pydantic import AfterValidator, BaseModel, Field
-from tarn_stac.elevation import SourceUnavailableError, TooManyRastersError, read_elevations
+from tarn_stac.elevation import read_elevations
 from tarn_stac.search import parse_wkt
 from tarn_terrain.datasets import DatasetId, VerticalDatum, get_dataset
 from tarn_terrain.profile import Path, summarize
-from tarn_worker.app import enqueue_load
 
 from tarn_api.database import Pool
+from tarn_api.terrain_data import PROBLEMS, explain_problems, load_in_background
 
 DEFAULT_SAMPLES = 1_000
 MAX_SAMPLES = 5_000
-MAX_LOADS = 20
-"""Most rasters to load into the database after one profile. Some are over 400 MB."""
 
 router = APIRouter()
 
@@ -77,19 +72,7 @@ class Profile(BaseModel):
     """The STAC items the elevations came from."""
 
 
-class Problem(BaseModel):
-    detail: str
-
-
-@router.post(
-    "/api/profiles",
-    responses={
-        400: {"model": Problem, "description": "The path needs too much data"},
-        404: {"model": Problem, "description": "The dataset has no data along the path"},
-        502: {"model": Problem, "description": "The terrain data source is unavailable"},
-        503: {"model": Problem, "description": "Database unavailable"},
-    },
-)
+@router.post("/api/profiles", responses=PROBLEMS)
 def create_profile(request: ProfileRequest, pool: Pool) -> Profile:
     """Measure the terrain along a path.
 
@@ -103,18 +86,9 @@ def create_profile(request: ProfileRequest, pool: Pool) -> Profile:
         raise HTTPException(400, f"Use a sample spacing of at least {smallest:g} m for this path")
 
     samples = path.sample(spacing_m)
-    try:
+    with explain_problems():
         elevations = read_elevations(pool, dataset, samples.longitudes, samples.latitudes)
-        for item_id in elevations.remote_item_ids[:MAX_LOADS]:
-            enqueue_load(dataset.id, item_id)
-    except TooManyRastersError as error:
-        raise HTTPException(
-            400, "This path crosses too many source files. Shorten it or use coarser data"
-        ) from error
-    except SourceUnavailableError as error:
-        raise HTTPException(502, "The terrain data source is unavailable. Try again") from error
-    except (DatabaseError, PoolTimeout, ConnectorException) as error:
-        raise HTTPException(503, "Database unavailable or not migrated") from error
+        load_in_background(dataset.id, elevations.remote_item_ids)
     if not elevations.item_ids:
         raise HTTPException(404, f"{dataset.title} has no data along this path")
 

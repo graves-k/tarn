@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { datasetsQuery } from "../api";
 import { useMap } from "../map/map-context";
+import { SourceFiles } from "../SourceFiles";
 import { ProfileChart } from "./ProfileChart";
 import { distanceScale, format, heightScale, type Units } from "./units";
 
@@ -25,6 +26,13 @@ export function ProfileResults({ profile, isStale }: Props) {
   useEffect(() => {
     zoomTo(points);
   }, [zoomTo, points]);
+
+  useEffect(
+    () => () => {
+      setMarker(null);
+    },
+    [setMarker],
+  );
 
   const title = datasets.data?.find(({ id }) => id === profile.dataset)?.title;
   const height = heightScale(units);
@@ -147,14 +155,7 @@ export function ProfileResults({ profile, isStale }: Props) {
           </table>
         )}
       </details>
-      <details>
-        <summary>Source files ({profile.sources.length})</summary>
-        <ul>
-          {profile.sources.map((source) => (
-            <li key={source}>{source}</li>
-          ))}
-        </ul>
-      </details>
+      <SourceFiles sources={profile.sources} />
     </section>
   );
 }

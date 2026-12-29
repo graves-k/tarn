@@ -4,13 +4,14 @@ import { Viewer } from "resium";
 
 import { DrawPath } from "./DrawPath";
 import { DrawToolbar } from "./DrawToolbar";
+import { ImageOverlay } from "./ImageOverlay";
 import { useMap } from "./map-context";
 import { Marker, PathLine } from "./PathLine";
 import { ZoomToPath } from "./ZoomToPath";
 
 /** The 3D globe. Uses OpenStreetMap imagery, so no Cesium ion token is needed. */
 export function Globe() {
-  const { path, marker, draft, zoomTarget } = useMap();
+  const { path, marker, overlay, draft, zoomTarget } = useMap();
   const [baseLayer] = useState(
     () =>
       new ImageryLayer(
@@ -34,6 +35,7 @@ export function Globe() {
         infoBox={false}
         selectionIndicator={false}
       >
+        {overlay && <ImageOverlay overlay={overlay} />}
         {draft ? <DrawPath draft={draft} /> : path && <PathLine path={path} />}
         {marker && <Marker position={marker} />}
         {zoomTarget && <ZoomToPath path={zoomTarget} />}
