@@ -1,1 +1,63 @@
 # Tarn
+
+Terrain tools on a 3D globe. Tarn is at the scaffold stage. Planned features:
+
+1. **Profiles:** plot the terrain between waypoints.
+2. **Exports:** preview an area's terrain and download it as a GeoTIFF.
+3. **Pond siting:** find the best places in an area to build a pond.
+
+## Run it
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
+
+```sh
+docker compose up --build --watch
+```
+
+- Web app: <http://localhost:5173>
+- API docs: <http://localhost:8000/docs>
+
+Database migrations run at startup, and code changes reach the running containers automatically.
+Add `--volumes` to `docker compose down` to also delete the database.
+
+Search Planetary Computer for terrain data that covers an area:
+
+```sh
+docker compose run --rm --build cli search nasadem --bbox=-105.3,39.9,-105.2,40
+```
+
+## Layout
+
+| Path                  | Contents                                             |
+| --------------------- | ---------------------------------------------------- |
+| `apps/web`            | React and Cesium web app                             |
+| `apps/api`            | FastAPI service                                      |
+| `apps/worker`         | Background jobs, queued in Postgres by Procrastinate |
+| `packages/terrain`    | Terrain types and algorithms                         |
+| `packages/stac`       | STAC search and the `tarn` command line tool         |
+| `packages/api-client` | TypeScript client generated from the API             |
+| `db`                  | Database settings and Flyway migrations              |
+| `docker`              | Dockerfiles                                          |
+
+## Develop
+
+Editor support, checks, and code generation run outside Docker. Install Node 24+,
+[pnpm](https://pnpm.io/installation), and [uv](https://docs.astral.sh/uv/getting-started/installation/),
+then:
+
+```sh
+pnpm install
+uv sync
+```
+
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `pnpm check`        | Check formatting, lint, and types, and run Python tests |
+| `pnpm format`       | Fix formatting                                          |
+| `pnpm generate:api` | Update the TypeScript client after changing the API     |
+| `pnpm db:migrate`   | Apply new migrations to the running database            |
+
+### Change the database
+
+Add a SQL file to `db/migrations`, named with the next number, such as `V3__add_rasters.sql`, then
+run `pnpm db:migrate`. Don't edit a migration that has already run: Flyway will refuse to continue.
