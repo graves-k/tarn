@@ -7,6 +7,7 @@
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 
 import numpy as np
 import rasterio
@@ -64,28 +65,33 @@ def sample_stored(
     connection: Connection, raster: StoredRaster, longitudes: FloatArray, latitudes: FloatArray
 ) -> FloatArray:
     """Interpolate a stored raster at points. Points outside it, or without data, are NaN."""
+    return sample_grid(
+        raster.grid, partial(read_stored, connection, raster.id), longitudes, latitudes
+    )
 
-    def read(top: int, left: int, height: int, width: int) -> FloatArray:
-        with connection.cursor(binary=True) as cursor:
-            tiles = cursor.execute(
-                """
-                SELECT tile_row, tile_column, ST_AsBinary(rast)
-                FROM raster_tiles
-                WHERE raster_id = %s
-                    AND tile_row BETWEEN %s AND %s AND tile_column BETWEEN %s AND %s
-                """,
-                (
-                    raster.id,
-                    top // TILE_SIZE,
-                    (top + height - 1) // TILE_SIZE,
-                    left // TILE_SIZE,
-                    (left + width - 1) // TILE_SIZE,
-                ),
-            )
-            decoded = ((row, column, decode(data)) for row, column, data in tiles)
-            return assemble(decoded, top, left, height, width)
 
-    return sample_grid(raster.grid, read, longitudes, latitudes)
+def read_stored(
+    connection: Connection, raster_id: int, top: int, left: int, height: int, width: int
+) -> FloatArray:
+    """Read some of a stored raster's pixels, with NaN where there is no data."""
+    with connection.cursor(binary=True) as cursor:
+        tiles = cursor.execute(
+            """
+            SELECT tile_row, tile_column, ST_AsBinary(rast)
+            FROM raster_tiles
+            WHERE raster_id = %s
+                AND tile_row BETWEEN %s AND %s AND tile_column BETWEEN %s AND %s
+            """,
+            (
+                raster_id,
+                top // TILE_SIZE,
+                (top + height - 1) // TILE_SIZE,
+                left // TILE_SIZE,
+                (left + width - 1) // TILE_SIZE,
+            ),
+        )
+        decoded = ((row, column, decode(data)) for row, column, data in tiles)
+        return assemble(decoded, top, left, height, width)
 
 
 def assemble(

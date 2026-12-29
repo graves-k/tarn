@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from psycopg_pool import ConnectionPool, PoolTimeout
-from tarn_api import profiles
+from tarn_api import profiles, terrain_data
 from tarn_api.database import get_pool
 from tarn_api.main import app
 from tarn_stac.elevation import Elevations, SourceUnavailableError
@@ -28,7 +28,7 @@ def test_profile(monkeypatch: pytest.MonkeyPatch) -> None:
         loads.append((dataset_id, item_id))
 
     monkeypatch.setattr(profiles, "read_elevations", read)
-    monkeypatch.setattr(profiles, "enqueue_load", enqueue)
+    monkeypatch.setattr(terrain_data, "enqueue_load", enqueue)
     response = client.post("/api/profiles", json=REQUEST | {"spacing_m": 1000})
     assert response.status_code == 200
     profile = response.json()

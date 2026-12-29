@@ -1,13 +1,11 @@
 import { useMap } from "./map-context";
 
 export function DrawToolbar({ pointCount }: { pointCount: number }) {
-  const { setDraft, finishDrawing, cancelDrawing } = useMap();
+  const { canFinish, setDraft, finishDrawing, cancelDrawing } = useMap();
   return (
     <div className="draw-toolbar">
       <span role="status">
-        {pointCount < 2
-          ? "Click the globe to add points"
-          : "Double-click to finish"}
+        {canFinish ? "Double-click to finish" : "Click the globe to add points"}
       </span>
       <button
         type="button"
@@ -24,7 +22,7 @@ export function DrawToolbar({ pointCount }: { pointCount: number }) {
       <button
         type="button"
         className="primary"
-        disabled={pointCount < 2}
+        disabled={!canFinish}
         onClick={finishDrawing}
       >
         Finish

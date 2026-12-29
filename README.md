@@ -1,9 +1,9 @@
 # Tarn
 
-Terrain tools on a 3D globe. Profiles work today; the rest is planned:
+Terrain tools on a 3D globe. Profiles and exports work today; pond siting is planned:
 
 1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
-2. **Exports:** preview an area's terrain and download it as a GeoTIFF.
+2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
 3. **Pond siting:** find the best places in an area to build a pond.
 
 ## Run it
@@ -27,8 +27,8 @@ Search Planetary Computer for terrain data that intersects a point, line, or are
 docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 ```
 
-The first profile in an area reads from Planetary Computer, and a background job then loads the files it
-used into the database. Later profiles there read from the database. A NASADEM or lidar file takes up
+The first profile or export in an area reads from Planetary Computer, and a background job then loads the files it
+used into the database. Later ones there read from the database. A NASADEM or lidar file takes up
 roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
 
 ```sh

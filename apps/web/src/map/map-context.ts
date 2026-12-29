@@ -1,9 +1,18 @@
 import { createContext, use } from "react";
 
-import type { Path, Position } from "./path";
+import type { Path, Position, ShapeKind } from "./path";
+
+/** A picture laid over part of the globe, with bounds in degrees. */
+export interface Overlay {
+  url: string;
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
 
 export interface MapControls {
-  /** The path shown on the globe. */
+  /** The line or area outline shown on the globe. */
   path: Path | null;
   setPath: (path: Path | null) => void;
   /** Fly to a path. */
@@ -12,11 +21,16 @@ export interface MapControls {
   /** A position to point out, such as the one under the chart's crosshair. */
   marker: Position | null;
   setMarker: (marker: Position | null) => void;
+  overlay: Overlay | null;
+  setOverlay: (overlay: Overlay | null) => void;
   /** The points drawn so far, or null when not drawing. */
   draft: Path | null;
   setDraft: (update: (draft: Path | null) => Path | null) => void;
-  /** Let the user draw a path. Calls back once if they finish it. */
-  startDrawing: (onFinish: (path: Path) => void) => void;
+  drawingKind: ShapeKind;
+  /** Let the user draw a shape. Calls back once if they finish it. */
+  startDrawing: (kind: ShapeKind, onFinish: (path: Path) => void) => void;
+  /** Whether the draft has enough points. */
+  canFinish: boolean;
   finishDrawing: () => void;
   cancelDrawing: () => void;
 }
