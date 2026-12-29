@@ -16,6 +16,8 @@ export interface paths {
         /**
          * Create Profile
          * @description Measure the terrain along a path.
+         *
+         *     Rasters that weren't in the database yet are loaded into it in the background.
          */
         post: operations["create_profile"];
         delete?: never;
@@ -249,6 +251,15 @@ export interface operations {
             };
             /** @description The terrain data source is unavailable */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Database unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

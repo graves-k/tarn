@@ -8,7 +8,7 @@
     "/api/profiles": {
       "post": {
         "summary": "Create Profile",
-        "description": "Measure the terrain along a path.",
+        "description": "Measure the terrain along a path.\n\nRasters that weren't in the database yet are loaded into it in the background.",
         "operationId": "create_profile",
         "requestBody": {
           "content": {
@@ -53,6 +53,16 @@
           },
           "502": {
             "description": "The terrain data source is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
             "content": {
               "application/json": {
                 "schema": {

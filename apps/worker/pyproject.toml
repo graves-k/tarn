@@ -7,6 +7,8 @@ dependencies = [
     "procrastinate>=3.12.0",
     "psycopg[binary]>=3.3.11",
     "tarn-db",
+    "tarn-stac",
+    "tarn-terrain",
 ]
 
 [build-system]

@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 import rasterio
 from rasterio.transform import from_origin
-from tarn_stac.elevation import READ_BLOCK, sample_raster
+from tarn_stac.elevation import sample_raster
+from tarn_stac.sampling import READ_BLOCK
 
 SIZE = READ_BLOCK + 88
 PIXEL = 0.001

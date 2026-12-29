@@ -1,15 +1,17 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.routing import APIRoute
 from psycopg import Error as DatabaseError
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
 from tarn_db.settings import DatabaseSettings
 from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum
+from tarn_worker.app import app as jobs
 
+from tarn_api.database import Pool
 from tarn_api.profiles import router as profiles_router
 
 
@@ -34,18 +36,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     pool = ConnectionPool(DatabaseSettings().conninfo, open=False, timeout=5)
     pool.open()
     app.state.pool = pool
+    jobs.open(pool)
     try:
         yield
     finally:
         pool.close()
-
-
-def get_pool(request: Request) -> ConnectionPool:
-    pool: ConnectionPool = request.app.state.pool
-    return pool
-
-
-Pool = Annotated[ConnectionPool, Depends(get_pool)]
 
 
 def operation_id(route: APIRoute) -> str:

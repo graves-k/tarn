@@ -51,6 +51,7 @@ services:
     develop:
       watch:
         - { action: sync, path: apps/api/src, target: /app/apps/api/src }
+        - { action: sync, path: apps/worker/src, target: /app/apps/worker/src }
         - { action: sync, path: db/src, target: /app/db/src }
         - {
             action: sync,
@@ -78,6 +79,16 @@ services:
             target: /app/apps/worker/src,
           }
         - { action: sync+restart, path: db/src, target: /app/db/src }
+        - {
+            action: sync+restart,
+            path: packages/stac/src,
+            target: /app/packages/stac/src,
+          }
+        - {
+            action: sync+restart,
+            path: packages/terrain/src,
+            target: /app/packages/terrain/src,
+          }
         - { action: rebuild, path: uv.lock }
 
   web:

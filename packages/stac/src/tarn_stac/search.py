@@ -42,7 +42,19 @@ def search_items(dataset_id: DatasetId, area: BaseGeometry, limit: int) -> list[
         query=None if gsd is None else {"gsd": {"eq": gsd}},
         max_items=limit,
     )
-    return sorted(search.items(), key=acquired, reverse=True)
+    # Ties go by id, as in `store.find_rasters`, so both give the same elevations.
+    items = sorted(search.items(), key=lambda item: item.id)
+    return sorted(items, key=acquired, reverse=True)
+
+
+def get_item(dataset_id: DatasetId, item_id: str) -> Item:
+    """Return one item by id, with freshly signed asset URLs."""
+    client = Client.open(CATALOG_URL, modifier=planetary_computer.sign_inplace)
+    search = client.search(collections=[dataset_id.value], ids=[item_id])
+    item = next(search.items(), None)
+    if item is None:
+        raise LookupError(f"{dataset_id.value} has no item {item_id}")
+    return item
 
 
 def acquired(item: Item) -> datetime:

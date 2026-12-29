@@ -1,22 +1,34 @@
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from psycopg_pool import ConnectionPool, PoolTimeout
 from tarn_api import profiles
+from tarn_api.database import get_pool
 from tarn_api.main import app
-from tarn_stac.elevation import Elevations, FloatArray, SourceUnavailableError
-from tarn_terrain.datasets import Dataset
+from tarn_stac.elevation import Elevations, SourceUnavailableError
+from tarn_stac.sampling import FloatArray
+from tarn_terrain.datasets import Dataset, DatasetId
 
 client = TestClient(app)
+app.dependency_overrides[get_pool] = lambda: None
 REQUEST = {"wkt": "LINESTRING(-105.3 39.9, -105.2 39.9)", "dataset": "nasadem"}
 
 
 def test_profile(monkeypatch: pytest.MonkeyPatch) -> None:
-    def read(dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray) -> Elevations:
+    def read(
+        pool: ConnectionPool, dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray
+    ) -> Elevations:
         values = np.linspace(1000, 1100, len(longitudes))
         values[1] = np.nan
-        return Elevations(values, ["tile"])
+        return Elevations(values, ["stored", "remote"], ["remote"])
+
+    loads: list[tuple[DatasetId, str]] = []
+
+    def enqueue(dataset_id: DatasetId, item_id: str) -> None:
+        loads.append((dataset_id, item_id))
 
     monkeypatch.setattr(profiles, "read_elevations", read)
+    monkeypatch.setattr(profiles, "enqueue_load", enqueue)
     response = client.post("/api/profiles", json=REQUEST | {"spacing_m": 1000})
     assert response.status_code == 200
     profile = response.json()
@@ -24,23 +36,29 @@ def test_profile(monkeypatch: pytest.MonkeyPatch) -> None:
     assert profile["points"][1]["elevation_m"] is None
     assert profile["statistics"]["ascent_m"] == pytest.approx(100)
     assert profile["statistics"]["coverage_percent"] == 90
-    assert profile["sources"] == ["tile"]
+    assert profile["sources"] == ["stored", "remote"]
+    assert loads == [(DatasetId.NASADEM, "remote")]
 
 
 def test_no_data(monkeypatch: pytest.MonkeyPatch) -> None:
-    def read(dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray) -> Elevations:
+    def read(
+        pool: ConnectionPool, dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray
+    ) -> Elevations:
         return Elevations(np.full(len(longitudes), np.nan), [])
 
     monkeypatch.setattr(profiles, "read_elevations", read)
     assert client.post("/api/profiles", json=REQUEST).status_code == 404
 
 
-def test_source_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
-    def read(dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray) -> Elevations:
-        raise SourceUnavailableError
+@pytest.mark.parametrize(("error", "status"), [(SourceUnavailableError, 502), (PoolTimeout, 503)])
+def test_unavailable(monkeypatch: pytest.MonkeyPatch, error: type[Exception], status: int) -> None:
+    def read(
+        pool: ConnectionPool, dataset: Dataset, longitudes: FloatArray, latitudes: FloatArray
+    ) -> Elevations:
+        raise error
 
     monkeypatch.setattr(profiles, "read_elevations", read)
-    assert client.post("/api/profiles", json=REQUEST).status_code == 502
+    assert client.post("/api/profiles", json=REQUEST).status_code == status
 
 
 @pytest.mark.parametrize(

@@ -6,6 +6,8 @@ requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.6.0",
     "planetary-computer>=1.0.0",
+    "psycopg[binary,pool]>=3.3.11",
+    "pyproj>=3.7.0",
     "pystac>=1.16.1",
     "pystac-client>=0.9.1",
     "rasterio>=1.5.2",
