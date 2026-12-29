@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm check
+      - run: pnpm build
+      - name: Check that the generated API client is current
+        run: pnpm generate:api && git diff --exit-code packages/api-client
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach
+      - name: Check web, API, and database together
+        run: curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:5173/api/health
+      - name: Check that the worker is running
+        run: docker compose ps --status running --services | grep --line-regexp worker
+      - if: failure()
+        run: docker compose logs

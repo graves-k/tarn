@@ -1,0 +1,30 @@
+# One image for the API, worker, and `tarn` CLI. Compose picks the command.
+FROM python:3.13-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH"
+
+RUN useradd --create-home tarn && install -d -o tarn -g tarn /app
+WORKDIR /app
+USER tarn
+
+# Install third-party packages first, so code changes don't reinstall them.
+COPY --chown=tarn:tarn pyproject.toml uv.lock ./
+COPY --chown=tarn:tarn apps/api/pyproject.toml apps/api/
+COPY --chown=tarn:tarn apps/worker/pyproject.toml apps/worker/
+COPY --chown=tarn:tarn db/pyproject.toml db/
+COPY --chown=tarn:tarn packages/stac/pyproject.toml packages/stac/
+COPY --chown=tarn:tarn packages/terrain/pyproject.toml packages/terrain/
+RUN uv sync --locked --no-dev --no-install-workspace
+
+COPY --chown=tarn:tarn apps/api apps/api
+COPY --chown=tarn:tarn apps/worker apps/worker
+COPY --chown=tarn:tarn db db
+COPY --chown=tarn:tarn packages/stac packages/stac
+COPY --chown=tarn:tarn packages/terrain packages/terrain
+RUN uv sync --locked --no-dev

@@ -1,0 +1,106 @@
+# Local development. Start with: docker compose up --build --watch
+# Ports are only reachable from this machine, since the password is a dev default.
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: docker/python.Dockerfile
+  environment: &python-environment
+    DATABASE_URL: postgresql://tarn:tarn@db:5432/tarn
+    PC_SDK_SUBSCRIPTION_KEY: ${PC_SDK_SUBSCRIPTION_KEY:-}
+
+services:
+  db:
+    image: postgis/postgis:18-3.7
+    environment:
+      POSTGRES_USER: tarn
+      POSTGRES_PASSWORD: tarn
+      POSTGRES_DB: tarn
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      # Postgres 18+ images keep data in a versioned folder below this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Checks TCP, which the image only opens once its first-run setup is done.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U tarn -d tarn"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Runs once and exits. The API and worker wait for it.
+  migrate:
+    image: flyway/flyway:13.15.0-alpine
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/tarn
+      FLYWAY_USER: tarn
+      FLYWAY_PASSWORD: tarn
+      FLYWAY_LOCATIONS: filesystem:/flyway/migrations
+    volumes: ["./db/migrations:/flyway/migrations:ro"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *python
+    command: >-
+      uvicorn tarn_api.main:app --host 0.0.0.0 --port 8000
+      --reload --reload-dir apps --reload-dir db --reload-dir packages
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    develop:
+      watch:
+        - { action: sync, path: apps/api/src, target: /app/apps/api/src }
+        - { action: sync, path: db/src, target: /app/db/src }
+        - {
+            action: sync,
+            path: packages/terrain/src,
+            target: /app/packages/terrain/src,
+          }
+        - { action: rebuild, path: uv.lock }
+
+  worker:
+    <<: *python
+    command: python -m tarn_worker
+    init: true
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    develop:
+      watch:
+        - {
+            action: sync+restart,
+            path: apps/worker/src,
+            target: /app/apps/worker/src,
+          }
+        - { action: sync+restart, path: db/src, target: /app/db/src }
+        - { action: rebuild, path: uv.lock }
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    environment:
+      API_URL: http://api:8000
+    init: true
+    ports: ["127.0.0.1:5173:5173"]
+    depends_on: [api]
+    develop:
+      watch:
+        - action: sync
+          path: apps/web
+          target: /app/apps/web
+          ignore: [node_modules/, dist/]
+        - action: sync
+          path: packages/api-client
+          target: /app/packages/api-client
+          ignore: [node_modules/]
+        - { action: rebuild, path: pnpm-lock.yaml }
+
+  # The `tarn` command line tool: docker compose run --rm cli search --help
+  cli:
+    <<: *python
+    entrypoint: ["tarn"]
+    profiles: [cli]
+
+volumes:
+  db-data:
