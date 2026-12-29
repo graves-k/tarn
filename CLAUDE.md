@@ -12,7 +12,7 @@ All apps run in Docker Compose. Checks and code generation run on the host, and 
 docker compose up --build --watch     # Everything: web on 5173, API on 8000 (/docs), Postgres on 5432
 docker compose run --rm migrate       # Apply new migrations (also runs on every `up`)
 docker compose down --volumes         # Stop and delete the database
-docker compose run --rm --build cli search nasadem --bbox=-105.3,39.9,-105.2,40
+docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 
 pnpm check                            # Everything CI checks except the builds and the generated client
 pnpm check:web                        # Prettier, ESLint, tsc

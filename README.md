@@ -20,10 +20,11 @@ docker compose up --build --watch
 Database migrations run at startup, and code changes reach the running containers automatically.
 Add `--volumes` to `docker compose down` to also delete the database.
 
-Search Planetary Computer for terrain data that covers an area:
+Search Planetary Computer for terrain data that intersects a point, line, or area, given as
+[WKT](https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry) with longitude first:
 
 ```sh
-docker compose run --rm --build cli search nasadem --bbox=-105.3,39.9,-105.2,40
+docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 ```
 
 ## Layout

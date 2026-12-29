@@ -5,7 +5,7 @@ from typing import Annotated
 import typer
 from tarn_terrain.datasets import DatasetId, get_dataset
 
-from tarn_stac.search import parse_bbox, search_items
+from tarn_stac.search import parse_wkt, search_items
 
 app = typer.Typer(no_args_is_help=True, help="Find and load terrain data.")
 
@@ -18,14 +18,16 @@ def main() -> None:
 @app.command()
 def search(
     dataset: Annotated[DatasetId, typer.Argument(help="Dataset to search.")],
-    bbox: Annotated[str, typer.Option(help="west,south,east,north in degrees.")],
+    wkt: Annotated[
+        str, typer.Option(help="Point, line, or area as WKT, in degrees with longitude first.")
+    ],
     limit: Annotated[int, typer.Option(min=1, help="Most items to list.")] = 10,
 ) -> None:
-    """List the source rasters that cover an area."""
+    """List the source rasters that intersect a point, line, or area."""
     try:
-        area = parse_bbox(bbox)
+        area = parse_wkt(wkt)
     except ValueError as error:
-        raise typer.BadParameter(str(error), param_hint="--bbox") from error
+        raise typer.BadParameter(str(error), param_hint="--wkt") from error
 
     items = search_items(dataset, area, limit)
     asset_key = get_dataset(dataset).asset_key
