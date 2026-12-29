@@ -1,0 +1,127 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tarn API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Get Health",
+        "description": "Check that the API can reach a migrated database.",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "summary": "List Datasets",
+        "description": "List the elevation datasets, most detailed first.",
+        "operationId": "list_datasets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Datasets"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DatasetId": {
+        "type": "string",
+        "enum": [
+          "3dep-lidar-dtm",
+          "3dep-seamless",
+          "nasadem"
+        ],
+        "title": "DatasetId",
+        "description": "Dataset ids. Values match the Planetary Computer collection ids."
+      },
+      "DatasetSummary": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "resolution_m": {
+            "type": "number",
+            "title": "Resolution M"
+          },
+          "vertical_datum": {
+            "$ref": "#/components/schemas/VerticalDatum"
+          },
+          "supports_pond_siting": {
+            "type": "boolean",
+            "title": "Supports Pond Siting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "resolution_m",
+          "vertical_datum",
+          "supports_pond_siting"
+        ],
+        "title": "DatasetSummary"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "postgis_raster_version": {
+            "type": "string",
+            "title": "Postgis Raster Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "postgis_raster_version"
+        ],
+        "title": "Health"
+      },
+      "VerticalDatum": {
+        "type": "string",
+        "enum": [
+          "NAVD88",
+          "EGM96"
+        ],
+        "title": "VerticalDatum",
+        "description": "What an elevation of zero means. Convert before mixing datasets or drawing on the globe."
+      }
+    }
+  }
+}

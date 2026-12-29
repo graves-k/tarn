@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #11181c;
+  color: #e6edf0;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 18rem 1fr;
+  height: 100vh;
+}
+
+.panel {
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.panel h1 {
+  margin-top: 0;
+}
+
+.panel h2 {
+  font-size: 1rem;
+}
+
+.panel ul {
+  padding: 0;
+  list-style: none;
+}
+
+.panel li {
+  margin-block: 0.5rem;
+}
+
+.globe {
+  position: relative;
+  min-width: 0;
+}

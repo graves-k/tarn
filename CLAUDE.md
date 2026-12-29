@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Tarn is a set of terrain tools on a 3D globe. It is at the scaffold stage: the services run and talk to each other, but terrain profiles, GeoTIFF exports, pond siting, and raster ingestion are not built yet, and there are no terrain tables.
+
+## Commands
+
+All apps run in Docker Compose. Checks and code generation run on the host, and need Node 24+, pnpm, and uv (`pnpm install`, then `uv sync`).
+
+```sh
+docker compose up --build --watch     # Everything: web on 5173, API on 8000 (/docs), Postgres on 5432
+docker compose run --rm migrate       # Apply new migrations (also runs on every `up`)
+docker compose down --volumes         # Stop and delete the database
+docker compose run --rm --build cli search nasadem --bbox=-105.3,39.9,-105.2,40
+
+pnpm check                            # Everything CI checks except the builds and the generated client
+pnpm check:web                        # Prettier, ESLint, tsc
+pnpm check:python                     # Ruff, strict Pyright, pytest
+pnpm format                           # Fix formatting and lint
+pnpm build                            # Production web build
+pnpm generate:api                     # Regenerate the TypeScript client
+
+uv run pytest apps/api/tests/test_api.py::test_list_datasets    # One test
+```
+
+Python tests need neither a database nor the network. There are no web tests yet.
+
+## Architecture
+
+The repo holds two workspaces side by side: pnpm (`apps/web`, `packages/api-client`) and uv (`apps/api`, `apps/worker`, `db`, `packages/stac`, `packages/terrain`).
+
+- **Types flow from Python to the web app.** Pydantic models in `apps/api` produce `packages/api-client/openapi.json`, which produces `src/schema.d.ts`; the web app calls the API through that typed client. After changing an endpoint or model, run `pnpm generate:api` and commit both generated files, or CI fails. API function names become the operation ids.
+- **`packages/terrain` is the shared core.** Its `datasets.py` is the only list of elevation datasets, used by the API and the CLI. Dataset ids match Planetary Computer collection ids. Terrain algorithms belong here too.
+- **Postgres is also the job queue.** `apps/worker` runs Procrastinate tasks, so there is no Redis or other broker. Long-running raster work belongs in the worker.
+- **The browser only talks to the web origin.** Vite proxies `/api` to the API (`API_URL` in Compose, `127.0.0.1:8000` otherwise), so there is no CORS setup.
+- **One Python image** (`docker/python.Dockerfile`) serves `api`, `worker`, and `cli`; Compose picks the command.
+
+### Adding a Python package
+
+Workspace members are listed by hand. Update the root `pyproject.toml` (`dependencies`, `tool.uv.workspace`, `tool.uv.sources`, and Pyright's `include`), both `COPY` groups in `docker/python.Dockerfile`, and the `develop.watch` entries of each Compose service that uses it.
+
+## Database
+
+Flyway runs the plain SQL files in `db/migrations`, named like `V3__add_rasters.sql`. Never edit a migration that has already been applied: Flyway checks checksums and refuses to continue. There are no undo migrations.
+
+`V2__job_queue.sql` is a copy of Procrastinate's own schema. When upgrading Procrastinate, add a migration with the SQL its release notes list.
+
+## Things to know
+
+- **Vertical datums differ.** 3DEP heights are NAVD88, NASADEM's are EGM96, and Cesium expects heights above the ellipsoid. Convert before mixing datasets or drawing on the globe.
+- **Planetary Computer asset URLs are signed and expire.** Don't store them.
+- **The API uses a synchronous psycopg pool on purpose.** Write database endpoints as `def`, not `async def`, so blocking work stays in FastAPI's thread pool.
+- **Cesium's static files** are copied to `/cesium/` by `apps/web/vite.config.ts`. The globe uses OpenStreetMap imagery, so it needs no Cesium ion token.
+- **TypeScript stays on 5.x** because `openapi-typescript` requires it.
+- **The pnpm version is set twice:** `packageManager` in `package.json` and `docker/web.Dockerfile`.

@@ -1,0 +1,44 @@
+[project]
+name = "tarn"
+version = "0.1.0"
+description = "Terrain profiles, exports, and pond siting"
+requires-python = ">=3.13"
+dependencies = ["tarn-api", "tarn-db", "tarn-stac", "tarn-terrain", "tarn-worker"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["apps/api", "apps/worker", "db", "packages/stac", "packages/terrain"]
+
+[tool.uv.sources]
+tarn-api = { workspace = true }
+tarn-db = { workspace = true }
+tarn-stac = { workspace = true }
+tarn-terrain = { workspace = true }
+tarn-worker = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+include = ["apps/api", "apps/worker", "db", "packages/stac", "packages/terrain"]
+exclude = ["**/node_modules", "**/__pycache__", "**/.venv"]
+
+[tool.pytest.ini_options]
+testpaths = ["apps", "db", "packages"]
+addopts = "--import-mode=importlib"
+norecursedirs = ["node_modules", ".venv", "dist"]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.4",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
