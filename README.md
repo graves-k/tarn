@@ -1,10 +1,22 @@
+<img src="apps/web/public/icon.png" alt="Tarn icon" width="96" />
+
 # Tarn
 
-Terrain tools on a 3D globe. Profiles and exports work today; pond siting is planned:
+> **tarn** (noun): a small mountain lake, especially one in a hollow carved by a glacier. From the
+> Old Norse _tjǫrn_, a small lake or pond.
+
+A tarn is what happens when the shape of the land is just right for holding water. This project
+studies the shape of the land, and looks for places where a pond could go.
+
+Terrain tools on a 3D globe. It does three things:
 
 1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
 2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
-3. **Pond siting:** find the best places in an area to build a pond.
+3. **Pond siting:** draw an area, describe a pond by its size and depth, and see the best places
+   to build one with a dam, a levee, or some digging. In the United States, the scores
+   include how well the soil holds water and packs into a dam, from USDA soil maps. The map can also
+   show how well the soil holds water, as a heatmap. This is a first screening. It doesn't check property lines or water rights.
+   [How pond siting works](docs/pond-siting.md) explains the algorithm, data, and limits.
 
 ## Screenshots
 
@@ -48,6 +60,9 @@ docker compose up --build --watch
 Database migrations run at startup, and code changes reach the running containers automatically.
 Add `--volumes` to `docker compose down` to also delete the database.
 
+To start the Ponds page with an area filled in, copy `.env.example` to `.env`, set
+`VITE_DEFAULT_POND_AREA` to a WKT polygon, and start the app again.
+
 Search Planetary Computer for terrain data that intersects a point, line, or area, given as
 [WKT](https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry) with longitude first:
 
@@ -56,7 +71,8 @@ docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, 
 ```
 
 The first profile or export in an area reads from Planetary Computer, and a background job then loads the files it
-used into the database. Later ones there read from the database. A NASADEM or lidar file takes up
+used into the database. Later ones there read from the database. The 1 m lidar files are too big for
+that, so they are always read from the USGS. A NASADEM or 2 m lidar file takes up
 roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
 
 ```sh

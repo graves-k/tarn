@@ -7,6 +7,7 @@ import { DrawToolbar } from "./DrawToolbar";
 import { ImageOverlay } from "./ImageOverlay";
 import { useMap } from "./map-context";
 import { Marker, PathLine } from "./PathLine";
+import { Places } from "./Places";
 import { ZoomToPath } from "./ZoomToPath";
 
 /** The 3D globe. Uses OpenStreetMap imagery, so no Cesium ion token is needed. */
@@ -36,6 +37,7 @@ export function Globe() {
         selectionIndicator={false}
       >
         {overlay && <ImageOverlay overlay={overlay} />}
+        <Places />
         {draft ? <DrawPath draft={draft} /> : path && <PathLine path={path} />}
         {marker && <Marker position={marker} />}
         {zoomTarget && <ZoomToPath path={zoomTarget} />}

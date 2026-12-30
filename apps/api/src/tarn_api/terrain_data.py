@@ -10,7 +10,7 @@ from psycopg import Error as DatabaseError
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel
 from tarn_stac.elevation import SourceUnavailableError, TooManyRastersError
-from tarn_terrain.datasets import DatasetId
+from tarn_terrain.datasets import DatasetId, get_dataset
 from tarn_worker.app import enqueue_load
 
 MAX_LOADS = 20
@@ -46,5 +46,7 @@ def explain_problems() -> Generator[None]:
 
 def load_in_background(dataset_id: DatasetId, item_ids: list[str]) -> None:
     """Ask the worker to copy rasters into the database, so the next request is faster."""
+    if not get_dataset(dataset_id).keeps_rasters:
+        return
     for item_id in item_ids[:MAX_LOADS]:
         enqueue_load(dataset_id, item_id)

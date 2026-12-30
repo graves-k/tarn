@@ -23,6 +23,7 @@ from tarn_terrain.datasets import Dataset
 from tarn_stac.sampling import FloatArray, Grid, sample_grid
 from tarn_stac.search import search_items
 from tarn_stac.store import find_rasters, sample_stored
+from tarn_stac.surveys import meters_per_unit
 
 MAX_RASTERS = 100
 MAX_SEARCH_VERTICES = 200
@@ -80,7 +81,7 @@ def read_elevations(
         check_count(len(stored))
         for raster in stored:
             values = sample_stored(connection, raster, longitudes, latitudes)
-            elevations.fill(raster.item_id, values)
+            elevations.fill(raster.item_id, values * meters_per_unit(raster.item_id))
 
     missing = np.isnan(elevations.values_m)
     if not missing.any():
@@ -96,7 +97,13 @@ def read_elevations(
     items = [item for item in found if item.id not in stored_ids and is_near(item, points)]
 
     def read(item: Item) -> FloatArray:
-        return sample_raster(item.assets[dataset.asset_key].href, longitudes, latitudes)
+        try:
+            values = sample_raster(item.assets[dataset.asset_key].href, longitudes, latitudes)
+        except RasterioError as error:
+            if not is_gone(error):
+                raise
+            return np.full(len(longitudes), np.nan)
+        return values * meters_per_unit(item.id)
 
     try:
         with ThreadPoolExecutor(max_workers=8) as threads:
@@ -108,6 +115,11 @@ def read_elevations(
         if elevations.fill(item.id, values):
             elevations.remote_item_ids.append(item.id)
     return elevations
+
+
+def is_gone(error: RasterioError) -> bool:
+    """Whether a file no longer exists. Catalogs can lag behind the files they list."""
+    return "HTTP response code: 404" in str(error)
 
 
 def search_path(longitudes: FloatArray, latitudes: FloatArray) -> LineString:

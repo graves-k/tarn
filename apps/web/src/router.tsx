@@ -7,6 +7,7 @@ import {
 
 import { ExportPage } from "./export/ExportPage";
 import { Layout } from "./Layout";
+import { PondPage } from "./ponds/PondPage";
 import { ProfilePage } from "./profile/ProfilePage";
 
 const rootRoute = createRootRoute({ component: Layout });
@@ -29,6 +30,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/export",
     component: ExportPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/ponds",
+    component: PondPage,
   }),
 ]);
 

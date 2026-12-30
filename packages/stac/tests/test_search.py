@@ -1,5 +1,14 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC, datetime
+
 import pytest
-from tarn_stac.search import parse_wkt
+from pystac import Item
+from shapely.geometry import Point
+from tarn_stac import search
+from tarn_stac.search import parse_wkt, search_items
+from tarn_terrain.datasets import DatasetId
 
 
 @pytest.mark.parametrize(
@@ -27,3 +36,23 @@ def test_parse_wkt(value: str) -> None:
 def test_parse_wkt_rejects_bad_input(value: str, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         parse_wkt(value)
+
+
+def test_unusable_surveys_do_not_count_toward_the_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeCatalog:
+        @staticmethod
+        def open(*_: object, **__: object) -> FakeCatalog:
+            return FakeCatalog()
+
+        def search(self, **_: object) -> FakeCatalog:
+            return self
+
+        def items(self) -> Iterator[Item]:
+            for survey in ("TX_Galveston_2006", "a", "b", "c"):
+                yield Item(
+                    f"{survey}-dtm_native-1", None, None, datetime(2020, 1, 1, tzinfo=UTC), {}
+                )
+
+    monkeypatch.setattr(search, "Client", FakeCatalog)
+    items = search_items(DatasetId.LIDAR_DTM, Point(-95, 29), 2)
+    assert [item.id for item in items] == ["a-dtm_native-1", "b-dtm_native-1"]

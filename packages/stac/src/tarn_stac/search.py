@@ -1,6 +1,7 @@
-"""Find terrain rasters in the Planetary Computer STAC catalog."""
+"""Find terrain rasters in STAC catalogs."""
 
 from datetime import UTC, datetime
+from itertools import islice
 
 import planetary_computer  # pyright: ignore[reportMissingTypeStubs]
 import shapely
@@ -8,7 +9,10 @@ from pystac import Item
 from pystac_client import Client
 from shapely.geometry import mapping
 from shapely.geometry.base import BaseGeometry
-from tarn_terrain.datasets import DatasetId, get_dataset
+from tarn_terrain.datasets import Catalog, DatasetId, get_dataset
+
+from tarn_stac.stac_index import search_index
+from tarn_stac.surveys import is_usable
 
 CATALOG_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 
@@ -34,21 +38,25 @@ def search_items(dataset_id: DatasetId, area: BaseGeometry, limit: int) -> list[
 
     Asset URLs are signed and expire, so don't store them.
     """
+    dataset = get_dataset(dataset_id)
+    if dataset.catalog == Catalog.USGS_1M:
+        return search_index(area, limit)
     client = Client.open(CATALOG_URL, modifier=planetary_computer.sign_inplace)
-    gsd = get_dataset(dataset_id).catalog_gsd
+    gsd = dataset.catalog_gsd
     search = client.search(
         collections=[dataset_id.value],
         intersects=mapping(area),
         query=None if gsd is None else {"gsd": {"eq": gsd}},
-        max_items=limit,
     )
+    # Pages load as they are needed. Unusable items don't count toward the limit.
+    usable = islice((item for item in search.items() if is_usable(item.id)), limit)
     # Ties go by id, as in `store.find_rasters`, so both give the same elevations.
-    items = sorted(search.items(), key=lambda item: item.id)
+    items = sorted(usable, key=lambda item: item.id)
     return sorted(items, key=acquired, reverse=True)
 
 
 def get_item(dataset_id: DatasetId, item_id: str) -> Item:
-    """Return one item by id, with freshly signed asset URLs."""
+    """Return one Planetary Computer item by id, with freshly signed asset URLs."""
     client = Client.open(CATALOG_URL, modifier=planetary_computer.sign_inplace)
     search = client.search(collections=[dataset_id.value], ids=[item_id])
     item = next(search.items(), None)

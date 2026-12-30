@@ -1,14 +1,18 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pytest
 import rasterio
 from numpy.typing import DTypeLike
+from psycopg import Connection
 from rasterio.transform import from_origin
+from shapely.geometry import Point
 from tarn_stac.raster_wkb import decode, encode
-from tarn_stac.store import TILE_SIZE, assemble, horizontal_srid, split
+from tarn_stac.store import TILE_SIZE, assemble, find_rasters, horizontal_srid, split
+from tarn_terrain.datasets import DatasetId
 
 TRANSFORM = (2.0, 0.0, 500_000.0, 0.0, -2.0, 4_400_000.0)
 
@@ -53,3 +57,17 @@ def test_split_tiles_reassemble(tmp_path: Path) -> None:
 def test_horizontal_srid_ignores_heights() -> None:
     assert horizontal_srid(rasterio.CRS.from_string("EPSG:26913+5703").to_wkt()) == 26913
     assert horizontal_srid(rasterio.CRS.from_epsg(4269).to_wkt()) == 4269
+
+
+def test_stored_rasters_of_unusable_surveys_are_left_out() -> None:
+    class FakeConnection:
+        def execute(self, *_: object) -> list[tuple[object, ...]]:
+            surveys = ("TX_Galveston_2006", "a", "b", "c")
+            return [
+                (index, f"{survey}-dtm_native-1", 26913, TRANSFORM, 1, 1)
+                for index, survey in enumerate(surveys)
+            ]
+
+    connection = cast(Connection, FakeConnection())
+    found = find_rasters(connection, DatasetId.LIDAR_DTM, Point(-95, 29), 2)
+    assert [raster.item_id for raster in found] == ["a-dtm_native-1", "b-dtm_native-1"]
