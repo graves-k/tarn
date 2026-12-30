@@ -26,8 +26,7 @@ def test_loads_each_waiting_raster_once(monkeypatch: pytest.MonkeyPatch) -> None
             worker.enqueue_load(DatasetId.NASADEM, item_id)
         test_app.run_worker(wait=False, install_signal_handlers=False)
     assert loaded == [(DatasetId.NASADEM, "a"), (DatasetId.NASADEM, "b")]
-    loads = [job for job in connector.jobs.values() if job["task_name"] == "load_raster"]
-    assert [job["status"] for job in loads] == ["succeeded", "succeeded"]
+    assert [job["status"] for job in connector.jobs.values()] == ["succeeded", "succeeded"]
 
 
 def test_searches_run_before_waiting_rasters(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -61,7 +60,10 @@ def test_restarts_jobs_of_a_dead_worker_a_few_times() -> None:
         statuses: list[str] = []
         for _ in range(worker.MAX_ATTEMPTS):
             job["status"] = "doing"
-            asyncio.run(worker.recover_jobs(0))
+            # A worker that looks dead only once may be on a computer that just woke up.
+            suspects = asyncio.run(worker.recover_jobs(set()))
+            assert job["status"] == "doing"
+            asyncio.run(worker.recover_jobs(suspects))
             statuses.append(job["status"])
     assert statuses == ["todo", "todo", "failed"]
 
