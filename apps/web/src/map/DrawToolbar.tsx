@@ -1,5 +1,6 @@
 import { useMap } from "./map-context";
 
+/** What to do next while drawing, and buttons for those who don't use the keys. */
 export function DrawToolbar({ pointCount }: { pointCount: number }) {
   const { canFinish, setDraft, finishDrawing, cancelDrawing } = useMap();
   return (

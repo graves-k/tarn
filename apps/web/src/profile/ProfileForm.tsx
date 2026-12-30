@@ -5,21 +5,29 @@ import { type SubmitEvent, useState } from "react";
 import { datasetsQuery } from "../api";
 import { DatasetField } from "../form/DatasetField";
 import { isShape, ShapeField } from "../form/ShapeField";
+import { SubmitButton } from "../form/SubmitButton";
 import { useMap } from "../map/map-context";
+
+/** From the .env file. Vite puts it in the code when it builds or starts. */
+const DEFAULT_PATH =
+  (import.meta.env.VITE_DEFAULT_PROFILE_PATH as string | undefined) ?? "";
 
 interface Props {
   isPending: boolean;
-  error: string | null;
+  error: string | undefined;
+  /** Called with a valid path only. */
   onSubmit: (request: ProfileRequest) => void;
 }
 
+/** The path to measure, the data to use, and how to sample it. */
 export function ProfileForm({ isPending, error, onSubmit }: Props) {
   const datasets = useQuery(datasetsQuery);
   const { cancelDrawing } = useMap();
-  const [wkt, setWkt] = useState("");
+  const [wkt, setWkt] = useState(DEFAULT_PATH);
   const [showPathError, setShowPathError] = useState(false);
   // The only dataset that covers most of the world.
   const [datasetId, setDatasetId] = useState<DatasetId>("nasadem");
+  // Numbers are kept as text, so that people can clear a field while typing.
   const [spacing, setSpacing] = useState("");
   const [minClimb, setMinClimb] = useState("3");
 
@@ -27,12 +35,16 @@ export function ProfileForm({ isPending, error, onSubmit }: Props) {
     event.preventDefault();
     if (!isShape("line", wkt)) {
       setShowPathError(true);
+      // It may be scrolled out of view.
+      document.getElementById("wkt")?.focus();
       return;
     }
+    // Drop a half-drawn shape, since the request uses the finished one.
     cancelDrawing();
     onSubmit({
       wkt,
       dataset: datasetId,
+      // Empty lets the API choose.
       spacing_m: spacing === "" ? null : Number(spacing),
       min_climb_m: Number(minClimb),
     });
@@ -90,18 +102,13 @@ export function ProfileForm({ isPending, error, onSubmit }: Props) {
         </small>
       </div>
 
-      <button
-        type="submit"
-        className="primary"
-        disabled={isPending || !datasets.data}
-      >
-        {isPending ? "Measuring…" : "Get profile"}
-      </button>
-      {error && !isPending && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <SubmitButton
+        label="Get profile"
+        progress={isPending ? "Measuring…" : null}
+        error={error}
+        // The list of datasets shows whether the API can be reached.
+        disabled={!datasets.data}
+      />
     </form>
   );
 }

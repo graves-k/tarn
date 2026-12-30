@@ -1,3 +1,4 @@
+/** A folded list of the files that a result came from, so people can check them. */
 export function SourceFiles({ sources }: { sources: string[] }) {
   return (
     <details>

@@ -17,6 +17,7 @@ import { PathLine } from "./PathLine";
 /** Clicks closer than this to the last point are ignored, such as the second of a double-click. */
 const SAME_POINT_PIXELS = 5;
 
+/** The place on the globe under a point on the screen, or null if that is sky. */
 function pick(scene: Scene, screen: Cartesian2): Position | null {
   const cartesian = scene.camera.pickEllipsoid(screen);
   if (!cartesian) return null;
@@ -27,6 +28,7 @@ function pick(scene: Scene, screen: Cartesian2): Position | null {
   };
 }
 
+/** Whether a click is on the last point. */
 function isLastPoint(scene: Scene, draft: Path, screen: Cartesian2): boolean {
   const last = draft.at(-1);
   if (!last) return false;
@@ -43,8 +45,11 @@ function isLastPoint(scene: Scene, draft: Path, screen: Cartesian2): boolean {
 export function DrawPath({ draft }: { draft: Path }) {
   const { scene } = useCesium();
   const { drawingKind, setDraft, finishDrawing, cancelDrawing } = useMap();
+  // Where the pointer is, for previewing the next segment.
   const [cursor, setCursor] = useState<Position | null>(null);
 
+  // Effect events always see the latest draft. The effect below can then set up its handlers once,
+  // instead of after every click.
   const addPoint = useEffectEvent((scene: Scene, screen: Cartesian2) => {
     const position = pick(scene, screen);
     if (!position) return;
@@ -77,12 +82,14 @@ export function DrawPath({ draft }: { draft: Path }) {
     handler.setInputAction((event: ScreenSpaceEventHandler.MotionEvent) => {
       setCursor(pick(scene, event.endPosition));
     }, ScreenSpaceEventType.MOUSE_MOVE);
+    // The two clicks of a double-click have already added its point.
     handler.setInputAction(() => {
       finish();
     }, ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
     const keyDown = (event: KeyboardEvent) => {
       onKeyDown(event);
     };
+    // On the window, since the globe itself never has the keyboard's focus.
     window.addEventListener("keydown", keyDown);
     return () => {
       handler.destroy();
@@ -90,6 +97,7 @@ export function DrawPath({ draft }: { draft: Path }) {
     };
   }, [scene]);
 
+  // Draw as if the user clicked here next. An area also shows its closing side.
   const preview = cursor && draft.length > 0 ? [...draft, cursor] : draft;
   const isArea = drawingKind === "area" && preview.length >= 3;
   return <PathLine path={isArea ? close(preview) : preview} />;
