@@ -20,7 +20,7 @@ Terrain tools on a 3D globe. It does three things:
 
 ## Screenshots
 
-![Drawing an area in Kansas, finding ponds in it, then viewing one site and the soil map](screenshots/pond-search.gif)
+![Drawing an area in Kansas, finding ponds with the General settings, then with Shallow and drainable, and viewing a site and its soil map](screenshots/pond-search.gif)
 
 | Screenshot                                                                                            | What it shows                                                                                                            |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
