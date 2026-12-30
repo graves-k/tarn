@@ -5,11 +5,20 @@ from enum import StrEnum
 
 
 class DatasetId(StrEnum):
-    """Dataset ids. Values match the Planetary Computer collection ids."""
+    """Dataset ids. Values match the Planetary Computer collection ids, for data that is there."""
 
-    LIDAR_DTM = "3dep-lidar-dtm"
+    LIDAR_1M = "3dep-1m"
+    LIDAR_DTM = "3dep-lidar-dtm-native"
     SEAMLESS_3DEP = "3dep-seamless"
     NASADEM = "nasadem"
+
+
+class Catalog(StrEnum):
+    """Where to search for a dataset's files."""
+
+    PLANETARY_COMPUTER = "planetary-computer"
+    USGS_1M = "usgs-1m"
+    """See ``tarn_stac.stac_index``."""
 
 
 class VerticalDatum(StrEnum):
@@ -32,11 +41,25 @@ class Dataset:
     """Whether the data is detailed enough to resolve a pond."""
     coverage: str
     """Where the data exists, for people to read."""
+    catalog: Catalog = Catalog.PLANETARY_COMPUTER
+    keeps_rasters: bool = True
+    """Whether to copy the files that are used into the database. Not worth it for huge ones."""
     catalog_gsd: int | None = None
     """The ``gsd`` to filter by, for collections that mix resolutions."""
 
 
 DATASETS: tuple[Dataset, ...] = (
+    Dataset(
+        id=DatasetId.LIDAR_1M,
+        title="USGS 3DEP lidar DEM",
+        resolution_m=1,
+        vertical_datum=VerticalDatum.NAVD88,
+        asset_key="elevation",
+        supports_pond_siting=True,
+        coverage="Most of the United States",
+        catalog=Catalog.USGS_1M,
+        keeps_rasters=False,
+    ),
     Dataset(
         id=DatasetId.LIDAR_DTM,
         title="USGS 3DEP lidar bare earth",

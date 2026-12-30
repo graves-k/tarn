@@ -532,12 +532,13 @@
       "DatasetId": {
         "type": "string",
         "enum": [
-          "3dep-lidar-dtm",
+          "3dep-1m",
+          "3dep-lidar-dtm-native",
           "3dep-seamless",
           "nasadem"
         ],
         "title": "DatasetId",
-        "description": "Dataset ids. Values match the Planetary Computer collection ids."
+        "description": "Dataset ids. Values match the Planetary Computer collection ids, for data that is there."
       },
       "DatasetSummary": {
         "properties": {

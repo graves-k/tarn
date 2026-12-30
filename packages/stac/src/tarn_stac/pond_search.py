@@ -119,7 +119,7 @@ def read_terrain(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Terra
     if cell > MAX_CELL_M:
         raise AreaTooLargeError((east - west) * (north - south) / dataset.resolution_m**2)
 
-    mosaic = build_mosaic(pool, dataset, project(around, crs, CRS.from_epsg(4326)))
+    mosaic = build_mosaic(pool, dataset, project(around, crs, CRS.from_epsg(4326)), cell)
     if mosaic is None or not mosaic.item_ids:
         return None
     width, height = math.ceil((east - west) / cell), math.ceil((north - south) / cell)

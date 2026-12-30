@@ -68,7 +68,8 @@ docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, 
 ```
 
 The first profile or export in an area reads from Planetary Computer, and a background job then loads the files it
-used into the database. Later ones there read from the database. A NASADEM or lidar file takes up
+used into the database. Later ones there read from the database. The 1 m lidar files are too big for
+that, so they are always read from the USGS. A NASADEM or 2 m lidar file takes up
 roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
 
 ```sh

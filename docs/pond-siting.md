@@ -107,17 +107,23 @@ rated. This is only the holding-water rating, not the dam rating or a site's ful
 
 ## Data sources
 
-| Data            | Source                                                                                        | Detail | Covers                     |
-| --------------- | --------------------------------------------------------------------------------------------- | ------ | -------------------------- |
-| Lidar elevation | [USGS 3DEP lidar](https://planetarycomputer.microsoft.com/dataset/3dep-lidar-dtm), bare earth | 2 m    | Parts of the United States |
-| Elevation       | [USGS 3DEP seamless](https://planetarycomputer.microsoft.com/dataset/3dep-seamless)           | 10 m   | United States              |
-| Soil map        | [gNATSGO](https://planetarycomputer.microsoft.com/dataset/gnatsgo-rasters), from 2020         | 10 m   | United States              |
-| Soil ratings    | [USDA Soil Data Access](https://sdmdataaccess.sc.egov.usda.gov/), read live for each search   | –      | United States              |
-| Rainfall        | You enter it                                                                                  | –      | –                          |
+| Data                 | Source                                                                                                                 | Detail | Covers                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------- |
+| Lidar elevation, 1 m | [USGS 3DEP 1-meter DEMs](https://data.usgs.gov/datacatalog/data/USGS:77ae0551-c61e-4979-aedd-d797abdcde0e), bare earth | 1 m    | About 94% of the lower 48 states  |
+| Lidar elevation, 2 m | [USGS 3DEP lidar](https://planetarycomputer.microsoft.com/dataset/3dep-lidar-dtm-native), bare earth, up to 2020       | 2 m    | About half of the lower 48 states |
+| Elevation            | [USGS 3DEP seamless](https://planetarycomputer.microsoft.com/dataset/3dep-seamless)                                    | 10 m   | United States                     |
+| Soil map             | [gNATSGO](https://planetarycomputer.microsoft.com/dataset/gnatsgo-rasters), from 2020                                  | 10 m   | United States                     |
+| Soil ratings         | [USDA Soil Data Access](https://sdmdataaccess.sc.egov.usda.gov/), read live for each search                            | –      | United States                     |
+| Rainfall             | You enter it                                                                                                           | –      | –                                 |
 
-Searches use lidar unless you choose otherwise. Where there is none, choose the 10 m data.
+Searches use the 1 m lidar unless you choose otherwise. Where there is none, try the 2 m lidar, and
+then the 10 m data. The coverage figures come from testing about 400 random points.
 
-Elevations and the soil map come from Microsoft's Planetary Computer. Elevation files already copied
+The 1 m files come straight from the USGS, and are found with the University of Washington's
+[catalog of them](https://github.com/uw-cryo/stac-3dep-1m), which is updated monthly. The other
+elevations and the soil map come from Microsoft's Planetary Computer. Some of its lidar surveys are
+in feet but labelled as meters, which Tarn corrects, and it skips 11 surveys with mistakes that it
+can't. Elevation files already copied
 into Tarn's database are used first. NASADEM, the 30 m dataset that Tarn uses for profiles and
 exports, is too coarse for ponds.
 
@@ -130,8 +136,9 @@ the results say so. The source files behind each search are listed under its res
 
 ### What the data can miss
 
-- **Small ponds.** A pond needs at least 12 cells, which is 48 m² with 2 m cells and 1,200 m² with
-  10 m cells. Lidar searches use cells larger than 2 m once the area is over roughly 2 km².
+- **Small ponds.** A pond needs at least 12 cells, which is 12 m² with 1 m cells, 48 m² with 2 m
+  cells, and 1,200 m² with 10 m cells. Cells grow with the area. With the 1 m data they are over 1 m
+  for almost any area, about 2 m at 2 km², and the same as the 2 m data's beyond that.
 - **Culverts.** Elevation data shows a road as a solid wall, so the land above it can look like a
   natural hollow or an existing dam.
 - **Ponds that are already there.** Not all are flattened in the data. The page warns when the
@@ -155,7 +162,7 @@ the results say so. The source files behind each search are listed under its res
 
 ### What it can't search
 
-- Areas over about 100 km² with their extra 500 m. The exact limit depends on the dataset.
+- Areas over about 100 to 150 km² with their extra 500 m, depending on the dataset.
 - Dams over 4 m, curved dams, or several dams that work together.
 - Basins that aren't square, other than natural hollows.
 
