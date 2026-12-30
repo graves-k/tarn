@@ -1,3 +1,5 @@
+<img src="apps/web/public/icon.png" alt="Tarn icon" width="96" />
+
 # Tarn
 
 > **tarn** (noun): a small mountain lake, especially one in a hollow carved by a glacier. From the
