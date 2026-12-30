@@ -8,9 +8,14 @@ export type DatasetId = Schemas["DatasetId"];
 export type DatasetSummary = Schemas["DatasetSummary"];
 export type Export = Schemas["Export"];
 export type ExportRequest = Schemas["ExportRequest"];
+export type PondSearch = Schemas["PondSearch"];
+export type PondSearchRequest = Schemas["PondSearchRequest"];
+export type PondSearchResults = Schemas["PondSearchResults"];
+export type PondSite = Schemas["PondSite"];
 export type Profile = Schemas["Profile"];
 export type ProfilePoint = Schemas["ProfilePoint"];
 export type ProfileRequest = Schemas["ProfileRequest"];
+export type SoilOverlay = Schemas["SoilOverlay"];
 
 export type TarnClient = Client<paths>;
 

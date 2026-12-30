@@ -11,6 +11,13 @@ export interface Overlay {
   north: number;
 }
 
+/** A numbered place on the globe that can be clicked. */
+export interface Place {
+  outline: Path;
+  /** Extra lines that belong to it, such as dams. */
+  lines: readonly Path[];
+}
+
 export interface MapControls {
   /** The line or area outline shown on the globe. */
   path: Path | null;
@@ -23,6 +30,12 @@ export interface MapControls {
   setMarker: (marker: Position | null) => void;
   overlay: Overlay | null;
   setOverlay: (overlay: Overlay | null) => void;
+  /** Numbered from 1 in this order. */
+  places: readonly Place[];
+  setPlaces: (places: readonly Place[]) => void;
+  /** The index of the highlighted place. */
+  selectedPlace: number | null;
+  selectPlace: (index: number | null) => void;
   /** The points drawn so far, or null when not drawing. */
   draft: Path | null;
   setDraft: (update: (draft: Path | null) => Path | null) => void;

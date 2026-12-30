@@ -292,6 +292,7 @@ button.primary,
 .legend .ramp {
   width: 10rem;
   height: 0.75rem;
+  border: 1px solid var(--border);
   border-radius: 2px;
 }
 
@@ -305,6 +306,89 @@ button.primary,
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.form fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.form legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-heading .legend,
+.results-heading .map-layer {
+  margin-left: auto;
+}
+
+.map-layer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.map-layer .choices {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.map-layer button {
+  padding: 0.15rem 0.6rem;
+}
+
+.map-layer button[aria-pressed="true"] {
+  border-color: #ffd84d;
+}
+
+.legend .swatch {
+  width: 1.25rem;
+  height: 0.75rem;
+  margin-left: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.results .ponds th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.results .ponds th:not(:first-child) {
+  text-align: right;
+}
+
+.results .ponds button {
+  width: 100%;
+  padding: 0.15rem 0.5rem;
+  text-align: left;
+}
+
+.results .ponds .selected {
+  font-weight: 600;
+}
+
+.results .ponds .selected button {
+  border-color: #ffd84d;
 }
 
 @media (max-width: 48rem) {
