@@ -14,7 +14,9 @@ from tarn_stac.mosaic import (
     AreaTooLargeError,
     AreaTooSmallError,
     Mosaic,
+    choose_overview,
     read_file,
+    read_first_grid,
     start_mosaic,
 )
 from tarn_stac.sampling import Grid
@@ -101,3 +103,14 @@ def test_rejects_areas_of_the_wrong_size() -> None:
         start_mosaic(GRID, box(0, 0, 60, 60))
     with pytest.raises(AreaTooSmallError):
         start_mosaic(GRID, box(10.0101, 49.9101, 10.0102, 49.9102))
+
+
+def test_reads_smaller_copies_when_they_are_detailed_enough(tmp_path: Path) -> None:
+    assert [choose_overview(1, cell) for cell in (0, 1.9, 2, 3.9, 8, 100)] == [0, 0, 1, 1, 3, 3]
+    path = write_tile(tmp_path, 0)
+    with rasterio.open(path, "r+") as target:
+        target.build_overviews([2, 4])
+    grid = read_first_grid([path], 1)
+    assert grid is not None
+    assert (grid.width, grid.height) == (SIZE // 2, SIZE // 2)
+    assert grid.transform[0] == pytest.approx(PIXEL * 2)

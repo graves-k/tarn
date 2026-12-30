@@ -214,10 +214,10 @@ export interface components {
     schemas: {
         /**
          * DatasetId
-         * @description Dataset ids. Values match the Planetary Computer collection ids.
+         * @description Dataset ids. Values match the Planetary Computer collection ids, for data that is there.
          * @enum {string}
          */
-        DatasetId: "3dep-lidar-dtm" | "3dep-seamless" | "nasadem";
+        DatasetId: "3dep-1m" | "3dep-lidar-dtm-native" | "3dep-seamless" | "nasadem";
         /** DatasetSummary */
         DatasetSummary: {
             id: components["schemas"]["DatasetId"];

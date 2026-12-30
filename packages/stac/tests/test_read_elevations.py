@@ -9,6 +9,7 @@ import pytest
 from psycopg_pool import ConnectionPool
 from pystac import Asset, Item
 from rasterio.crs import CRS
+from rasterio.errors import RasterioIOError
 from shapely.geometry import box, mapping
 from tarn_stac import elevation
 from tarn_stac.elevation import read_elevations
@@ -87,3 +88,22 @@ def test_the_catalog_fills_only_what_is_missing(
     assert result.values_m.tolist() == [1, 1, 1, 9]
     assert (result.item_ids, result.remote_item_ids) == (["stored", "new"], ["new"])
     assert requests == ["search", "new"]
+
+
+def test_converts_feet_and_skips_files_that_are_gone(monkeypatch: pytest.MonkeyPatch) -> None:
+    in_feet, gone = "MO_BooneCo_2009-dtm_native-2m-0-0", "gone"
+
+    def search(*_: object) -> list[Item]:
+        return [item(gone, 0, 3), item(in_feet, 0, 3)]
+
+    def sample(href: str, *_: object) -> FloatArray:
+        if href == gone:
+            raise RasterioIOError("HTTP response code: 404")
+        return np.full(4, 100.0)
+
+    store(monkeypatch, {"IL_Peoria_2008-dtm_native-2m-0-0": [10, NAN, NAN, NAN]})
+    monkeypatch.setattr(elevation, "search_items", search)
+    monkeypatch.setattr(elevation, "sample_raster", sample)
+    result = read()
+    np.testing.assert_allclose(result.values_m, [3.048, 30.48, 30.48, 30.48])
+    assert result.remote_item_ids == [in_feet]

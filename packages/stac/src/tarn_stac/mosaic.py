@@ -35,10 +35,12 @@ from tarn_stac.elevation import (
     MAX_RASTERS,
     SourceUnavailableError,
     check_count,
+    is_gone,
 )
 from tarn_stac.sampling import Grid
 from tarn_stac.search import search_items
 from tarn_stac.store import find_rasters, horizontal_srid, read_stored
+from tarn_stac.surveys import meters_per_unit
 
 type Pixels = NDArray[np.float32]
 type Bounds = tuple[float, float, float, float]
@@ -50,6 +52,8 @@ type ReadPixels = Callable[[int, int, int, int], Pixels]
 MAX_PIXELS = 25_000_000
 """About 100 MB of elevations."""
 PARALLEL_READS = 8
+MAX_OVERVIEW = 3
+"""Every 1 m file holds copies at 2, 4, and 8 m."""
 MARGIN = 2
 """Extra source pixels to read on each side, for interpolation."""
 
@@ -93,24 +97,36 @@ class Mosaic:
         return True
 
 
-def build_mosaic(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Mosaic | None:
+def build_mosaic(
+    pool: ConnectionPool, dataset: Dataset, area: Polygon, cell_m: float = 0
+) -> Mosaic | None:
     """Join a dataset's rasters over an area. Return None if there are none.
 
     Stored rasters come first, then the catalog's. Within each, newer rasters win. The first
     raster sets the coordinate system and pixel grid. Others are only resampled if theirs differ.
+
+    ``cell_m`` is the largest pixel size that is detailed enough. Datasets that aren't kept in the
+    database are read at about that size, from the smaller copies inside each file.
     """
+    overview = 0 if dataset.keeps_rasters else choose_overview(dataset.resolution_m, cell_m)
     mosaic: Mosaic | None = None
     with pool.connection() as connection:
         stored = find_rasters(connection, dataset.id, area, MAX_RASTERS + 1)
         check_count(len(stored))
         for raster in stored:
             mosaic = mosaic or start_mosaic(raster.grid, area)
+            unit = meters_per_unit(raster.item_id)
 
             def read(
-                top: int, left: int, height: int, width: int, raster_id: int = raster.id
+                top: int,
+                left: int,
+                height: int,
+                width: int,
+                raster_id: int = raster.id,
+                scale: float = unit,
             ) -> Pixels:
                 pixels = read_stored(connection, raster_id, top, left, height, width)
-                return pixels.astype(np.float32)
+                return (pixels * scale).astype(np.float32)
 
             part = find_part(mosaic.grid, raster.grid.crs, grid_bounds(raster.grid))
             if part and mosaic.is_missing(part).any():
@@ -127,18 +143,53 @@ def build_mosaic(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Mosai
         if mosaic is None:
             if not items:
                 return None
-            with rasterio.Env(**GDAL_OPTIONS), rasterio.open(asset_url(items[0], dataset)) as first:
-                grid = file_grid(first)
+            grid = read_first_grid([asset_url(item, dataset) for item in items], overview)
+            if grid is None:
+                return None
             mosaic = start_mosaic(grid, area)
-        fill_from_catalog(mosaic, dataset, items)
+        fill_from_catalog(mosaic, dataset, items, overview)
     except (APIError, requests.RequestException, RasterioError) as error:
         raise SourceUnavailableError("the terrain catalog is unavailable") from error
     return mosaic
 
 
-def fill_from_catalog(mosaic: Mosaic, dataset: Dataset, items: list[Item]) -> None:
+def choose_overview(resolution_m: float, cell_m: float) -> int:
+    """Return how many times to halve a file's resolution, without going past ``cell_m``."""
+    if cell_m < resolution_m * 2:
+        return 0
+    return min(MAX_OVERVIEW, math.floor(math.log2(cell_m / resolution_m)))
+
+
+def read_first_grid(hrefs: list[str], overview: int) -> Grid | None:
+    for href in hrefs:
+        try:
+            with rasterio.Env(**GDAL_OPTIONS), open_raster(href, overview) as source:
+                return file_grid(source)
+        except RasterioError as error:
+            if not is_gone(error):
+                raise
+    return None
+
+
+def open_raster(href: str, overview: int) -> DatasetReader:
+    """Open a file, or one of the smaller copies inside it."""
+    return rasterio.open(href, overview_level=overview - 1) if overview else rasterio.open(href)
+
+
+def fill_from_catalog(
+    mosaic: Mosaic, dataset: Dataset, items: list[Item], overview: int = 0
+) -> None:
     def read(item: Item) -> tuple[Slices, Pixels] | None:
-        return read_file(asset_url(item, dataset), mosaic.grid)
+        try:
+            result = read_file(asset_url(item, dataset), mosaic.grid, overview)
+        except RasterioError as error:
+            if not is_gone(error):
+                raise
+            return None
+        if result is None:
+            return None
+        part, pixels = result
+        return part, pixels * np.float32(meters_per_unit(item.id))
 
     def is_needed(item: Item) -> bool:
         if item.geometry is None:
@@ -166,9 +217,9 @@ def file_grid(source: DatasetReader) -> Grid:
     return Grid(crs, (a, b, c, d, e, f), int(source.width), int(source.height))
 
 
-def read_file(href: str, target: Grid) -> tuple[Slices, Pixels] | None:
+def read_file(href: str, target: Grid, overview: int = 0) -> tuple[Slices, Pixels] | None:
     """Read the part of a raster file that overlaps a grid, in that grid's pixels."""
-    with rasterio.Env(**GDAL_OPTIONS), rasterio.open(href) as source:
+    with rasterio.Env(**GDAL_OPTIONS), open_raster(href, overview) as source:
 
         def read(top: int, left: int, height: int, width: int) -> Pixels:
             window = Window(left, top, width, height)  # pyright: ignore[reportCallIssue]
