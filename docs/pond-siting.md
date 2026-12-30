@@ -18,7 +18,8 @@ site before building a dam, and find out which permits and water rights you need
 
 You describe the pond by its shape: surface area, depth, how much of it should be at that depth, and
 whether it must drain without a pump. You also set the most you would build or dig, and the yearly
-rainfall. Tarn never asks what the pond is for.
+rainfall. **Start from** fills in everything but the rainfall for a few common shapes, which you can
+then adjust. Tarn never asks what the pond is for.
 
 ## The algorithm
 

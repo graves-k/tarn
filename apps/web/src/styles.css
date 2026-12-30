@@ -116,7 +116,8 @@ button.primary,
 /* Stays at the bottom of the panel while the rest of the form scrolls. */
 .form-actions {
   position: sticky;
-  bottom: 0;
+  /* Overlaps by a pixel, or rounding can let the form show through below. */
+  bottom: -1px;
   display: grid;
   gap: 0.5rem;
   margin: auto -1rem 0;
@@ -392,6 +393,18 @@ button.primary,
   padding: 0.15rem 0.6rem;
 }
 
+.presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.presets button {
+  padding: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.presets button[aria-pressed="true"],
 .map-layer button[aria-pressed="true"] {
   border-color: #ffd84d;
 }
