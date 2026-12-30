@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="none">
+  <title>Tarn</title>
+  <rect width="64" height="64" rx="14" fill="#11181c" />
+  <!-- The water sits behind the terrain, which gives it its shape. -->
+  <rect x="20" y="32" width="34" height="18" fill="#338ced" />
+  <path fill="#e6edf0" d="M0 37 L16 10 L24 27 C28 38 30 49 39 49 C47 49 50 38 56 25 L64 36 V50 A14 14 0 0 1 50 64 H14 A14 14 0 0 1 0 50 Z" />
+</svg>
