@@ -1,5 +1,7 @@
+// Turns the numbers about a pond into words for people.
 import type { PondSite } from "@tarn/api-client";
 
+/** What to call each kind of pond. `docs/pond-siting.md` explains them. */
 export const KINDS: Record<PondSite["kind"], string> = {
   dam: "Dam",
   levee: "Levee",
@@ -9,16 +11,19 @@ export const KINDS: Record<PondSite["kind"], string> = {
 
 const M2_PER_HECTARE = 10_000;
 
+/** A length or height, with the reader's own decimal and thousands marks. */
 export function meters(value: number, digits = 1): string {
   return `${value.toLocaleString(undefined, { maximumFractionDigits: digits })} m`;
 }
 
+/** An area in m², or in hectares once it reaches one. */
 export function area(value_m2: number): string {
   return value_m2 >= M2_PER_HECTARE
     ? `${(value_m2 / M2_PER_HECTARE).toLocaleString(undefined, { maximumFractionDigits: 1 })} ha`
     : `${roundOff(value_m2)} m²`;
 }
 
+/** A volume in m³, rounded like areas are. */
 export function volume(value_m3: number): string {
   return `${roundOff(value_m3)} m³`;
 }
@@ -28,8 +33,10 @@ function roundOff(value: number): string {
   return Number(value.toPrecision(2)).toLocaleString();
 }
 
+/** How well soil suits one use, from 0 to 1, and which problems limit it. */
 export type SoilRating = NonNullable<NonNullable<PondSite["soil"]>["holding"]>;
 
+/** The thirds that the results call Good, Fair, and Poor. */
 export function soilGrade(rating: SoilRating | null | undefined): string {
   if (!rating) return "Unknown";
   if (rating.suitability >= 2 / 3) return "Good";
@@ -52,6 +59,7 @@ const SOIL_LIMITS: Record<string, string> = {
   Salinity: "salty",
 };
 
+/** A soil's problems in plain words, as one sentence. Empty if it has none. */
 export function soilLimits(rating: SoilRating | null | undefined): string {
   const text = (rating?.limits ?? [])
     .map((limit) => SOIL_LIMITS[limit] ?? limit.toLowerCase())
@@ -67,6 +75,7 @@ export function warnings(pond: PondSite): string[] {
       `The ground already holds ${(pond.held_already * 100).toFixed(0)}% of this water. There may be a pond here now, or a road over a culvert that the terrain data doesn’t show.`,
     );
   }
+  // These limits match those in the score, `IDEAL_FILLS_PER_YEAR` in `ponds.py`.
   if (pond.fills_per_year < 2) {
     found.push("Little water runs in. It may be low in dry years.");
   } else if (pond.fills_per_year > 30) {
@@ -79,6 +88,7 @@ export function warnings(pond: PondSite): string[] {
       "The soil may not hold water. The pond could need a clay or plastic liner.",
     );
   }
+  // The soil map names its lakes and ponds "Water", sometimes with more after a comma.
   if (pond.soil?.names.some((name) => /^water(,|$)/i.test(name))) {
     found.push("The soil map shows water here already.");
   }

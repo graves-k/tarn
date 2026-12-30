@@ -20,6 +20,8 @@ Terrain tools on a 3D globe. It does three things:
 
 ## Screenshots
 
+![Drawing an area in Kansas, finding ponds with the General settings, then with Shallow and drainable, and viewing a site and its soil map](screenshots/pond-search.gif)
+
 | Screenshot                                                                                            | What it shows                                                                                                            |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | <img src="screenshots/profile.png" alt="Elevation profile of a path in the Swiss Alps" width="600">   | **Profile:** the elevation along a path in the Swiss Alps, with its length, climb, and steepest slopes.                  |
@@ -64,8 +66,9 @@ docker compose up --build --watch
 Database migrations run at startup, and code changes reach the running containers automatically.
 Add `--volumes` to `docker compose down` to also delete the database.
 
-To start the Ponds page with an area filled in, copy `.env.example` to `.env`, set
-`VITE_DEFAULT_POND_AREA` to a WKT polygon, and start the app again.
+To start a page with a path or area filled in, copy `.env.example` to `.env`, set
+`VITE_DEFAULT_PROFILE_PATH`, `VITE_DEFAULT_MOSAIC_AREA`, or `VITE_DEFAULT_POND_AREA`, and start the
+app again.
 
 Search Planetary Computer for terrain data that intersects a point, line, or area, given as
 [WKT](https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry) with longitude first:

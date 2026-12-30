@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 
 import { useMap } from "../map/map-context";
 import {
@@ -10,6 +10,7 @@ import {
   toPolygon,
 } from "../map/path";
 
+/** The words, and the WKT reader and writer, for each kind of shape. */
 const KINDS: Record<
   ShapeKind,
   {
@@ -42,6 +43,7 @@ const KINDS: Record<
   },
 };
 
+/** Whether the text is a shape of this kind. Forms check it before they send it. */
 export function isShape(kind: ShapeKind, wkt: string): boolean {
   return KINDS[kind].parse(wkt) !== null;
 }
@@ -50,6 +52,7 @@ interface Props {
   kind: ShapeKind;
   wkt: string;
   onChange: (wkt: string) => void;
+  /** Set after a failed submit. Replaces the hint with what is wrong. */
   showError: boolean;
 }
 
@@ -57,6 +60,16 @@ interface Props {
 export function ShapeField({ kind, wkt, onChange, showError }: Props) {
   const { draft, setPath, zoomTo, startDrawing, cancelDrawing } = useMap();
   const { label, example, hint, error, parse, write } = KINDS[kind];
+
+  // Show the shape a page starts with, which can come from the .env file. State keeps the first
+  // value, so that later typing doesn't run this again.
+  const [initialWkt] = useState(wkt);
+  useEffect(() => {
+    const path = parse(initialWkt);
+    if (!path) return;
+    setPath(path);
+    zoomTo(path);
+  }, [initialWkt, parse, setPath, zoomTo]);
 
   // Take this page's shape off the globe when leaving.
   useEffect(
@@ -67,11 +80,13 @@ export function ShapeField({ kind, wkt, onChange, showError }: Props) {
     [setPath, cancelDrawing],
   );
 
+  /** Keep the globe in step with the text. Text that isn't a shape yet clears it. */
   function changeWkt(event: ChangeEvent<HTMLTextAreaElement>) {
     const text = event.target.value;
     const path = parse(text);
     onChange(text);
     setPath(path);
+    // Zoom only after a paste. Zooming on every keystroke would throw the map around.
     const { nativeEvent } = event;
     if (
       path &&
@@ -81,6 +96,7 @@ export function ShapeField({ kind, wkt, onChange, showError }: Props) {
       zoomTo(path);
   }
 
+  /** Let the user draw on the globe, then write the result as WKT. */
   function draw() {
     onChange(wkt); // Clears any error about the last shape.
     startDrawing(kind, (drawn) => {

@@ -17,8 +17,10 @@ export function ImageOverlay({ overlay }: { overlay: Overlay }) {
         rectangle: Rectangle.fromDegrees(west, south, east, north),
       }),
     );
+    // Later layers go on top, so this covers the base map.
     scene.imageryLayers.add(layer);
     return () => {
+      // When the whole globe closes, it has already cleaned up its layers.
       if (!scene.isDestroyed()) scene.imageryLayers.remove(layer);
     };
   }, [scene, overlay]);

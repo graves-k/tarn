@@ -9,6 +9,7 @@ import {
   warnings,
 } from "./describe";
 
+/** Everything known about the selected pond, with warnings about what to check. */
 export function PondDetails({ pond }: { pond: PondSite }) {
   const hasDam = pond.dam_length_m > 0;
   return (
@@ -48,6 +49,7 @@ export function PondDetails({ pond }: { pond: PondSite }) {
         <div>
           <dt>Land draining in</dt>
           <dd>
+            {/* More land may drain in from beyond the terrain that was searched. */}
             {pond.catchment_is_partial && "Over "}
             {area(pond.catchment_m2)}
             <small>
