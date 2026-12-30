@@ -31,8 +31,7 @@ export function PondPage() {
   const { cancelDrawing } = useMap();
   const [wkt, setWkt] = useState("");
   const [showAreaError, setShowAreaError] = useState(false);
-  // Lidar shows more, but doesn't cover the whole country.
-  const [datasetId, setDatasetId] = useState<DatasetId>("3dep-seamless");
+  const [datasetId, setDatasetId] = useState<DatasetId>("3dep-lidar-dtm");
   const [values, setValues] = useState(DEFAULTS);
   const [mustDrain, setMustDrain] = useState(false);
   // Kept apart from the request, so the last search stays up while the next one starts.

@@ -14,8 +14,8 @@ Terrain tools on a 3D globe. It does three things:
 2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
 3. **Pond siting:** draw an area, describe a pond by its size and depth, and see the best places
    to build one with a dam, a levee, or some digging. In the United States, the scores
-   include how well the soil holds water and packs into a dam, from USDA soil maps. This is a first
-   screening. It doesn't check property lines or water rights.
+   include how well the soil holds water and packs into a dam, from USDA soil maps. The map can also
+   show how well the soil holds water, as a heatmap. This is a first screening. It doesn't check property lines or water rights.
    [How pond siting works](docs/pond-siting.md) explains the algorithm, data, and limits.
 
 ## Screenshots

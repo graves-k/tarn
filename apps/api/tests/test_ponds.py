@@ -18,7 +18,9 @@ def test_no_data(monkeypatch: pytest.MonkeyPatch) -> None:
         return None
 
     monkeypatch.setattr(ponds, "read_terrain", read)
-    assert client.post("/api/pond-searches", json=REQUEST).status_code == 404
+    response = client.post("/api/pond-searches", json=REQUEST | {"dataset": "3dep-lidar-dtm"})
+    assert response.status_code == 404
+    assert "Try USGS 3DEP seamless (10 m)" in response.json()["detail"]
 
 
 def test_too_large(monkeypatch: pytest.MonkeyPatch) -> None:

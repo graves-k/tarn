@@ -257,8 +257,10 @@ def warp(source: Grid, read: ReadPixels, target: Grid, part: Slices) -> Pixels:
     return resample(pixels, crop(source, source_part), cropped)
 
 
-def resample(pixels: Pixels, source: Grid, target: Grid) -> Pixels:
-    """Interpolate linearly. Pixels that line up exactly keep their values."""
+def resample(
+    pixels: Pixels, source: Grid, target: Grid, method: Resampling = Resampling.bilinear
+) -> Pixels:
+    """Interpolate, linearly by default. Pixels that line up exactly keep their values."""
     values = np.full((target.height, target.width), np.nan, dtype=np.float32)
     rasterio.warp.reproject(
         pixels,
@@ -269,6 +271,6 @@ def resample(pixels: Pixels, source: Grid, target: Grid) -> Pixels:
         dst_transform=Affine(*target.transform),
         dst_crs=target.crs,
         dst_nodata=np.nan,
-        resampling=Resampling.bilinear,
+        resampling=method,
     )
     return values

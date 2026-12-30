@@ -148,6 +148,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pond-searches/{search_id}/soil.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pond Search Soil
+         * @description Get a heatmap of how well the soil holds water, to lay over a map.
+         */
+        get: operations["get_pond_search_soil"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -365,6 +385,7 @@ export interface components {
             soil_status: ("used" | "missing" | "unavailable") | null;
             /** Soil Sources */
             soil_sources: string[];
+            soil_overlay: components["schemas"]["SoilOverlay"] | null;
         };
         /** PondSite */
         PondSite: {
@@ -496,6 +517,18 @@ export interface components {
             steepest_descent_percent: number;
             /** Coverage Percent */
             coverage_percent: number;
+        };
+        /**
+         * SoilOverlay
+         * @description A picture of how well the soil holds water, with the same bounds as the search's preview.
+         */
+        SoilOverlay: {
+            /** Url */
+            url: string;
+            /** Colors */
+            colors: string[];
+            /** Unrated Colors */
+            unrated_colors: string[];
         };
         /** SoilRating */
         SoilRating: {
@@ -880,6 +913,46 @@ export interface operations {
                 };
             };
             /** @description The search doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pond_search_soil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description The search has no soil map, or has expired */
             404: {
                 headers: {
                     [name: string]: unknown;

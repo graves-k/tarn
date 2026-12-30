@@ -1,10 +1,11 @@
 import type { PondSearch, PondSite } from "@tarn/api-client";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { api, errorMessage } from "../api";
 import { type Place, useMap } from "../map/map-context";
 import { SourceFiles } from "../SourceFiles";
+import { type Layer, MapLayer } from "./MapLayer";
 import { PondDetails } from "./PondDetails";
 import { area, KINDS, meters, soilGrade, volume } from "./describe";
 
@@ -25,6 +26,7 @@ export function PondResults({ search, isStale }: Props) {
   const { setOverlay, zoomTo, setPlaces, selectedPlace, selectPlace } =
     useMap();
   const { preview } = search;
+  const [layer, setLayer] = useState<Layer>("terrain");
   const results = useQuery({
     queryKey: ["pond-search", search.id],
     queryFn: async ({ signal }) => {
@@ -41,21 +43,28 @@ export function PondResults({ search, isStale }: Props) {
   });
   const ponds = results.data?.ponds;
   const soilStatus = results.data?.soil_status;
+  const soilOverlay = results.data?.soil_overlay ?? null;
+  const overlayUrl =
+    layer === "soil" && soilOverlay ? soilOverlay.url : preview.url;
+
+  useEffect(() => {
+    const { west, south, east, north } = preview;
+    setOverlay({ url: overlayUrl, west, south, east, north });
+    return () => {
+      setOverlay(null);
+    };
+  }, [setOverlay, preview, overlayUrl]);
 
   // Zoom once the results are on the page, since they take space from the globe.
   useEffect(() => {
     const { west, south, east, north } = preview;
-    setOverlay(preview);
     zoomTo([
       { longitude: west, latitude: south },
       { longitude: east, latitude: south },
       { longitude: east, latitude: north },
       { longitude: west, latitude: north },
     ]);
-    return () => {
-      setOverlay(null);
-    };
-  }, [setOverlay, zoomTo, preview]);
+  }, [zoomTo, preview]);
 
   useEffect(() => {
     setPlaces(ponds?.map(toPlace) ?? []);
@@ -80,16 +89,12 @@ export function PondResults({ search, isStale }: Props) {
           Searched in {search.cell_m.toFixed(1)} m cells ·{" "}
           {search.vertical_datum} heights
         </small>
-        <div className="legend">
-          <span>{meters(search.min_elevation_m, 0)}</span>
-          <span
-            className="ramp"
-            style={{
-              background: `linear-gradient(to right, ${preview.colors.join(", ")})`,
-            }}
-          />
-          <span>{meters(search.max_elevation_m, 0)}</span>
-        </div>
+        <MapLayer
+          search={search}
+          soil={soilOverlay}
+          layer={layer}
+          onChange={setLayer}
+        />
       </div>
 
       {missing > 0 && (
