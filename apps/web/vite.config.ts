@@ -6,6 +6,8 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 const cesiumBuild = "node_modules/cesium/Build/Cesium";
 
 export default defineConfig({
+  // The same .env file that Docker Compose reads.
+  envDir: "../..",
   define: {
     CESIUM_BASE_URL: JSON.stringify("/cesium/"),
   },
