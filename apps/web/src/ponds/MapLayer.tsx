@@ -1,5 +1,6 @@
 import type { PondSearch, SoilOverlay } from "@tarn/api-client";
 
+import { Ramp } from "../Ramp";
 import { meters } from "./describe";
 
 export type Layer = "terrain" | "soil";
@@ -57,15 +58,6 @@ export function MapLayer({ search, soil, layer, onChange }: Props) {
         </div>
       )}
     </div>
-  );
-}
-
-function Ramp({ colors }: { colors: string[] }) {
-  return (
-    <span
-      className="ramp"
-      style={{ background: `linear-gradient(to right, ${colors.join(", ")})` }}
-    />
   );
 }
 

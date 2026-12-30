@@ -4,6 +4,7 @@ from uuid import UUID
 import psycopg
 from procrastinate import App, PsycopgConnector, RetryStrategy
 from procrastinate.exceptions import AlreadyEnqueued
+from procrastinate.jobs import Status
 from tarn_db.settings import DatabaseSettings
 from tarn_stac.load import load_item
 from tarn_stac.pond_search import run_search
@@ -11,8 +12,10 @@ from tarn_terrain.datasets import DatasetId
 
 app = App(connector=PsycopgConnector(conninfo=DatabaseSettings().conninfo))
 
+MAX_ATTEMPTS = 3
 
-@app.task(name="load_raster", retry=RetryStrategy(max_attempts=3, wait=60))
+
+@app.task(name="load_raster", retry=RetryStrategy(max_attempts=MAX_ATTEMPTS, wait=60))
 def load_raster(dataset_id: str, item_id: str) -> None:
     """Copy a source raster from the STAC catalog into the database."""
     with psycopg.connect(DatabaseSettings().conninfo) as connection:
@@ -39,3 +42,15 @@ def search_ponds(search_id: str) -> None:
 def enqueue_search(search_id: UUID) -> None:
     """Ask the worker to run a pond search, ahead of any rasters waiting to load."""
     search_ponds.configure(priority=10).defer(search_id=str(search_id))
+
+
+@app.periodic(cron="* * * * *")
+@app.task(name="recover_jobs", queueing_lock="recover_jobs")
+async def recover_jobs(timestamp: int) -> None:
+    """Restart jobs whose worker died. Until then they keep their lock, which blocks other loads."""
+    for job in await app.job_manager.get_stalled_jobs():
+        if job.attempts + 1 < MAX_ATTEMPTS:
+            await app.job_manager.retry_job(job)
+        else:
+            # It may be what kills the worker.
+            await app.job_manager.finish_job(job, Status.FAILED, delete_job=False)

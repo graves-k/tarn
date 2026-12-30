@@ -23,6 +23,7 @@ from tarn_terrain.datasets import DatasetId
 
 from tarn_stac.raster_wkb import Transform, decode, encode
 from tarn_stac.sampling import FloatArray, Grid, sample_grid
+from tarn_stac.surveys import is_usable
 
 TILE_SIZE = 256
 
@@ -44,14 +45,16 @@ def find_rasters(
         FROM rasters
         WHERE dataset = %s AND ST_Intersects(bounds, ST_GeomFromText(%s, 4326))
         ORDER BY acquired_at DESC, item_id COLLATE "C"
-        LIMIT %s
         """,
-        (dataset_id.value, area.wkt, limit),
+        (dataset_id.value, area.wkt),
     )
-    return [
+    # Limited here and not in SQL, so that unusable rasters don't count.
+    rasters = [
         StoredRaster(id, item_id, Grid(CRS.from_epsg(srid), tuple(transform), width, height))
         for id, item_id, srid, transform, width, height in rows
+        if is_usable(item_id)
     ]
+    return rasters[:limit]
 
 
 def is_stored(connection: Connection, dataset_id: DatasetId, item_id: str) -> bool:

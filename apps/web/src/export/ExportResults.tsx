@@ -4,6 +4,9 @@ import { useEffect } from "react";
 
 import { datasetsQuery } from "../api";
 import { useMap } from "../map/map-context";
+import { corners } from "../map/path";
+import { meters } from "../ponds/describe";
+import { Ramp } from "../Ramp";
 import { SourceFiles } from "../SourceFiles";
 
 interface Props {
@@ -11,9 +14,6 @@ interface Props {
   /** Whether a newer export is on its way. */
   isStale: boolean;
 }
-
-const meters = (value: number) =>
-  `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} m`;
 
 function fileSize(bytes: number): string {
   const [value, unit] =
@@ -28,14 +28,8 @@ export function ExportResults({ result, isStale }: Props) {
 
   // Zoom once the results are on the page, since they take space from the globe.
   useEffect(() => {
-    const { west, south, east, north } = preview;
     setOverlay(preview);
-    zoomTo([
-      { longitude: west, latitude: south },
-      { longitude: east, latitude: south },
-      { longitude: east, latitude: north },
-      { longitude: west, latitude: north },
-    ]);
+    zoomTo(corners(preview));
     return () => {
       setOverlay(null);
     };
@@ -71,14 +65,9 @@ export function ExportResults({ result, isStale }: Props) {
           Download GeoTIFF ({fileSize(result.tiff_bytes)})
         </a>
         <div className="legend">
-          <span>{meters(result.min_elevation_m)}</span>
-          <span
-            className="ramp"
-            style={{
-              background: `linear-gradient(to right, ${preview.colors.join(", ")})`,
-            }}
-          />
-          <span>{meters(result.max_elevation_m)}</span>
+          <span>{meters(result.min_elevation_m, 0)}</span>
+          <Ramp colors={preview.colors} />
+          <span>{meters(result.max_elevation_m, 0)}</span>
         </div>
       </div>
 

@@ -55,6 +55,21 @@ export function close(path: Path): Path {
   return [...path, ...path.slice(0, 1)];
 }
 
+/** The corners of a box in degrees. */
+export function corners(box: {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}): Path {
+  return [
+    { longitude: box.west, latitude: box.south },
+    { longitude: box.east, latitude: box.south },
+    { longitude: box.east, latitude: box.north },
+    { longitude: box.west, latitude: box.north },
+  ];
+}
+
 /** Six decimals is about 10 cm. */
 function writePositions(path: Path): string {
   return path

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { api, errorMessage } from "../api";
 import { type Place, useMap } from "../map/map-context";
+import { corners } from "../map/path";
 import { SourceFiles } from "../SourceFiles";
 import { type Layer, MapLayer } from "./MapLayer";
 import { PondDetails } from "./PondDetails";
@@ -57,13 +58,7 @@ export function PondResults({ search, isStale }: Props) {
 
   // Zoom once the results are on the page, since they take space from the globe.
   useEffect(() => {
-    const { west, south, east, north } = preview;
-    zoomTo([
-      { longitude: west, latitude: south },
-      { longitude: east, latitude: south },
-      { longitude: east, latitude: north },
-      { longitude: west, latitude: north },
-    ]);
+    zoomTo(corners(preview));
   }, [zoomTo, preview]);
 
   useEffect(() => {

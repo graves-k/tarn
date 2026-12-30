@@ -149,9 +149,14 @@ def get_export_preview(export_id: UUID, pool: Pool) -> Response:
     return Response(content, media_type="image/png")
 
 
-def read_file(pool: Pool, query: LiteralString, export_id: UUID) -> bytes:
+def read_file(
+    pool: Pool,
+    query: LiteralString,
+    row_id: UUID,
+    missing: str = "This export has expired. Create it again",
+) -> bytes:
     with explain_problems(), pool.connection() as connection:
-        row = connection.cursor(binary=True).execute(query, (export_id,)).fetchone()
-    if row is None:
-        raise HTTPException(404, "This export has expired. Create it again")
+        row = connection.cursor(binary=True).execute(query, (row_id,)).fetchone()
+    if row is None or row[0] is None:
+        raise HTTPException(404, missing)
     return bytes(row[0])

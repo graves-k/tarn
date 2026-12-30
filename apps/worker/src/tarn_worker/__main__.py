@@ -11,7 +11,7 @@ from tarn_worker.app import app
 async def main() -> None:
     async with app.open_async():
         # One slot for loading rasters, and one for people waiting on a search.
-        await app.run_worker_async(concurrency=2)
+        await app.run_worker_async(concurrency=2, delete_jobs="successful")
 
 
 if __name__ == "__main__":

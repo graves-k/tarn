@@ -51,6 +51,18 @@ def test_a_diagonal_path_skips_boxes_it_only_passes_by() -> None:
     assert index.search(LineString([(-101, 40.5), (-99.5, 42)]), 10) == []
 
 
+def test_an_index_in_another_format_is_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    file = io.BytesIO()
+    pq.write_table(pa.table({"id": ["a"]}), file)
+
+    def open_file(*_: object) -> io.BytesIO:
+        return io.BytesIO(file.getvalue())
+
+    monkeypatch.setattr(stac_index, "RemoteFile", open_file)
+    with pytest.raises(requests.RequestException):
+        stac_index.read_index("")
+
+
 def test_an_old_index_is_better_than_none(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail(_: str) -> Index:
         raise requests.ConnectionError
