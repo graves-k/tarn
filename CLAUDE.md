@@ -63,6 +63,7 @@ Flyway runs the plain SQL files in `db/migrations`, named like `V3__add_rasters.
 - **`3dep-seamless` mixes 10 m and 30 m files.** `catalog_gsd` in `datasets.py` keeps only the 10 m ones.
 - **Planetary Computer asset URLs are signed and expire.** Don't store them.
 - **The API uses a synchronous psycopg pool on purpose.** Write database endpoints as `def`, not `async def`, so blocking work stays in FastAPI's thread pool.
-- **Cesium's static files** are copied to `/cesium/` by `apps/web/vite.config.ts`. The globe uses OpenStreetMap imagery, so it needs no Cesium ion token.
+- **Cesium's static files** are copied to `/cesium/` by `apps/web/vite.config.ts`. The globe's maps and terrain (`sources.ts` in `apps/web/src/map`) need no key or Cesium ion token: keep it that way, and show each source's credit.
+- **The globe can have hills.** Draw lines and points clamped to the ground, and never assume the ground is at height 0.
 - **TypeScript stays on 5.x** because `openapi-typescript` requires it.
 - **The pnpm version is set three times:** `packageManager` in `package.json`, `docker/web.Dockerfile`, and `.devcontainer/Dockerfile`.

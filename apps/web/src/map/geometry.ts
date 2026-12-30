@@ -1,9 +1,17 @@
-import { Cartesian3, Cartographic, EllipsoidGeodesic } from "cesium";
+import {
+  Cartesian3,
+  Cartographic,
+  EllipsoidGeodesic,
+  sampleTerrain,
+  type TerrainProvider,
+} from "cesium";
 
 import type { Path } from "./path";
 
 /** Short enough that a straight chord stays within 50 m of the globe's surface. */
 const MAX_CHORD_M = 50_000;
+/** Detailed enough to place the camera, with tiles about 10 km wide. */
+const CAMERA_TERRAIN_LEVEL = 12;
 
 /** Turn degrees into the x, y, z positions that Cesium draws with, on the globe's surface. */
 export function toCartesians(path: Path): Cartesian3[] {
@@ -35,4 +43,21 @@ export function followGround(path: Path): Cartesian3[] {
     positions.push(Cartographic.toCartesian(end));
   });
   return positions;
+}
+
+/** How high the ground is at a place, or 0 if that can't be loaded. */
+export async function groundHeight(
+  terrain: TerrainProvider,
+  place: Cartographic,
+): Promise<number> {
+  try {
+    // A copy, since Cesium writes the height into what it is given.
+    const [ground] = await sampleTerrain(terrain, CAMERA_TERRAIN_LEVEL, [
+      place.clone(),
+    ]);
+    // Cesium's types don't say so, but the height is missing if the tile didn't load.
+    return ground?.height ?? 0;
+  } catch {
+    return 0;
+  }
 }
