@@ -24,10 +24,11 @@ from rasterio.crs import CRS
 from shapely.geometry import Polygon, mapping, shape
 from tarn_terrain.datasets import Dataset
 from tarn_terrain.ponds import Pond, PondCriteria, PondKind, find_ponds
+from tarn_terrain.render import UNRATED
 from tarn_terrain.soil import Rating, SoilMap, SoilReport
 
 from tarn_stac.elevation import SourceUnavailableError
-from tarn_stac.export import to_preview
+from tarn_stac.export import to_preview, to_ratings_preview
 from tarn_stac.mosaic import AreaTooLargeError, Mosaic, build_mosaic, resample
 from tarn_stac.sampling import Grid
 from tarn_stac.soil import read_soil
@@ -148,6 +149,17 @@ def project(area: Polygon, source: CRS, target: CRS) -> Polygon:
 
 def draw_terrain(terrain: Terrain) -> tuple[bytes, tuple[float, float, float, float]]:
     """Draw only the area that was asked for, without its surroundings."""
+    return to_preview(crop_to_area(terrain, terrain.elevations_m))
+
+
+def draw_soil(terrain: Terrain, soil: SoilMap) -> bytes:
+    """Draw how well the soil holds water, over the same area as ``draw_terrain``."""
+    holding = soil.holding[soil.unit_at].reshape(terrain.inside.shape)
+    ratings = np.nan_to_num(holding, nan=UNRATED).astype(np.float32)
+    return to_ratings_preview(crop_to_area(terrain, ratings))
+
+
+def crop_to_area(terrain: Terrain, values: NDArray[np.float32]) -> Mosaic:
     rows, columns = np.nonzero(terrain.inside)
     top, left = int(rows.min()), int(columns.min())
     part = (slice(top, int(rows.max()) + 1), slice(left, int(columns.max()) + 1))
@@ -155,12 +167,10 @@ def draw_terrain(terrain: Terrain) -> tuple[bytes, tuple[float, float, float, fl
     a, b, c, d, e, f, *_ = transform
     inside = terrain.inside[part]
     height, width = inside.shape
-    return to_preview(
-        Mosaic(
-            grid=Grid(terrain.grid.crs, (a, b, c, d, e, f), width, height),
-            inside=inside,
-            values_m=np.where(inside, terrain.elevations_m[part], np.float32(np.nan)),
-        )
+    return Mosaic(
+        grid=Grid(terrain.grid.crs, (a, b, c, d, e, f), width, height),
+        inside=inside,
+        values_m=np.where(inside, values[part], np.float32(np.nan)),
     )
 
 
@@ -264,7 +274,7 @@ def run_search(connection: Connection, search_id: UUID) -> None:
     )
     if row is None or row[1] is None:
         return  # Expired, or already over.
-    soil_status, soil_sources = None, list[str]()
+    soil_status, soil_sources, soil_preview = None, list[str](), None
     try:
         terrain = unpack(row[1])
         soil = None
@@ -273,6 +283,7 @@ def run_search(connection: Connection, search_id: UUID) -> None:
             soil_status = "used" if result else "missing"
             if result:
                 soil, soil_sources = result
+                soil_preview = draw_soil(terrain, soil)
         except SourceUnavailableError:
             logger.warning("No soil for pond search %s", search_id, exc_info=True)
             soil_status = "unavailable"
@@ -283,8 +294,8 @@ def run_search(connection: Connection, search_id: UUID) -> None:
         status, found = "failed", []
     connection.execute(
         "UPDATE pond_searches SET status = %s, ponds = %s, soil_status = %s, soil_sources = %s,"
-        " terrain = NULL WHERE id = %s",
-        (status, Jsonb(found), soil_status, soil_sources, search_id),
+        " soil_preview = %b, terrain = NULL WHERE id = %s",
+        (status, Jsonb(found), soil_status, soil_sources, soil_preview, search_id),
     )
 
 

@@ -15,6 +15,7 @@ export type PondSite = Schemas["PondSite"];
 export type Profile = Schemas["Profile"];
 export type ProfilePoint = Schemas["ProfilePoint"];
 export type ProfileRequest = Schemas["ProfileRequest"];
+export type SoilOverlay = Schemas["SoilOverlay"];
 
 export type TarnClient = Client<paths>;
 

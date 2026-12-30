@@ -1,5 +1,5 @@
 import numpy as np
-from tarn_terrain.render import hillshade, render
+from tarn_terrain.render import UNRATED, hillshade, render, render_ratings
 
 
 def test_render() -> None:
@@ -14,3 +14,12 @@ def test_hillshade_lights_slopes_that_face_northwest() -> None:
     faces_northwest = hillshade(rows + columns, 10)[2, 2]
     faces_southeast = hillshade(-rows - columns, 10)[2, 2]
     assert faces_southeast < 1 < faces_northwest
+
+
+def test_render_ratings() -> None:
+    ratings = np.array([[0, 1, UNRATED, np.nan]], dtype=np.float32)
+    image = render_ratings(ratings)
+    assert image[0, 0].tolist() == [0x22, 0x64, 0x3D, 255]
+    assert image[0, 1].tolist() == [0xDC, 0xF6, 0xE0, 255]
+    assert image[0, 2].tolist() == [0x5A, 0x5F, 0x63, 255]
+    assert image[0, 3, 3] == 0

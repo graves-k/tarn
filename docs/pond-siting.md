@@ -101,6 +101,10 @@ As in the USDA's own rules, a soil is only as good as its worst problem lets it 
 Good is at least two thirds of full marks, Fair at least one third, and Poor anything less. The
 Soil column in the results is about holding water only.
 
+**On the map:** after a search, choose **Soil** above the results to see how well the soil holds water
+across the whole area, from dark green for poor to light green for good. Gray stripes mean it isn't
+rated. This is only the holding-water rating, not the dam rating or a site's full score.
+
 ## Data sources
 
 | Data            | Source                                                                                        | Detail | Covers                     |
@@ -110,6 +114,8 @@ Soil column in the results is about holding water only.
 | Soil map        | [gNATSGO](https://planetarycomputer.microsoft.com/dataset/gnatsgo-rasters), from 2020         | 10 m   | United States              |
 | Soil ratings    | [USDA Soil Data Access](https://sdmdataaccess.sc.egov.usda.gov/), read live for each search   | –      | United States              |
 | Rainfall        | You enter it                                                                                  | –      | –                          |
+
+Searches use lidar unless you choose otherwise. Where there is none, choose the 10 m data.
 
 Elevations and the soil map come from Microsoft's Planetary Computer. Elevation files already copied
 into Tarn's database are used first. NASADEM, the 30 m dataset that Tarn uses for profiles and

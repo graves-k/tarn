@@ -7,9 +7,9 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 from tarn_stac.mosaic import AreaTooLargeError, AreaTooSmallError
 from tarn_stac.pond_search import draw_terrain, read_terrain, save_search
-from tarn_terrain.datasets import DatasetId, VerticalDatum, get_dataset
+from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum, get_dataset
 from tarn_terrain.ponds import MAX_DAM_HEIGHT_M, PondCriteria, PondKind, smallest_area_m2
-from tarn_terrain.render import COLORS
+from tarn_terrain.render import COLORS, RATING_COLORS, UNRATED_COLORS
 from tarn_worker.app import enqueue_search
 
 from tarn_api.database import Pool
@@ -130,6 +130,16 @@ class PondSite(BaseModel):
     """Null if the search had no soil map."""
 
 
+class SoilOverlay(BaseModel):
+    """A picture of how well the soil holds water, with the same bounds as the search's preview."""
+
+    url: str
+    colors: list[str]
+    """From poor to good, evenly spaced."""
+    unrated_colors: list[str]
+    """The stripes where the soil isn't rated."""
+
+
 class PondSearchResults(BaseModel):
     status: Literal["searching", "done", "failed"]
     ponds: list[PondSite]
@@ -139,6 +149,7 @@ class PondSearchResults(BaseModel):
     outside the United States, and ``unavailable`` if the soil data couldn't be read."""
     soil_sources: list[str]
     """The STAC items the soil map came from."""
+    soil_overlay: SoilOverlay | None
 
 
 @router.post("/api/pond-searches", responses=PROBLEMS)
@@ -155,7 +166,12 @@ def create_pond_search(request: PondSearchRequest, pool: Pool) -> PondSearch:
         except AreaTooSmallError as error:
             raise HTTPException(400, "This area is too small. Draw a larger one") from error
         if terrain is None or not (terrain.inside & ~np.isnan(terrain.elevations_m)).any():
-            raise HTTPException(404, f"{dataset.title} has no data in this area")
+            others = " or ".join(
+                f"{other.title} ({other.resolution_m:g} m)"
+                for other in DATASETS
+                if other.supports_pond_siting and other.id != dataset.id
+            )
+            raise HTTPException(404, f"{dataset.title} has no data in this area. Try {others}")
         smallest = smallest_area_m2(terrain.cell_m)
         if request.max_area_m2 < smallest:
             raise HTTPException(
@@ -213,13 +229,13 @@ def get_pond_search(search_id: UUID, pool: Pool) -> PondSearchResults:
     """Get the ponds a search has found, once its status is ``done``."""
     with explain_problems(), pool.connection() as connection:
         row = connection.execute(
-            "SELECT status, ponds, soil_status, soil_sources, created_at, now()"
-            " FROM pond_searches WHERE id = %s",
+            "SELECT status, ponds, soil_status, soil_sources, soil_preview IS NOT NULL,"
+            " created_at, now() FROM pond_searches WHERE id = %s",
             (search_id,),
         ).fetchone()
     if row is None:
         raise HTTPException(404, "This search has expired. Run it again")
-    status, ponds, soil_status, soil_sources, created_at, now = row
+    status, ponds, soil_status, soil_sources, has_soil_overlay, created_at, now = row
     assert isinstance(created_at, datetime)
     if status == "searching" and now - created_at > TIME_LIMIT:
         status = "failed"
@@ -228,6 +244,13 @@ def get_pond_search(search_id: UUID, pool: Pool) -> PondSearchResults:
         ponds=[PondSite.model_validate(pond) for pond in ponds],
         soil_status=soil_status,
         soil_sources=soil_sources,
+        soil_overlay=SoilOverlay(
+            url=f"/api/pond-searches/{search_id}/soil.png",
+            colors=list(RATING_COLORS),
+            unrated_colors=list(UNRATED_COLORS),
+        )
+        if has_soil_overlay
+        else None,
     )
 
 
@@ -246,4 +269,25 @@ def get_pond_search_preview(search_id: UUID, pool: Pool) -> Response:
         )
     if row is None:
         raise HTTPException(404, "This search has expired. Run it again")
+    return Response(bytes(row[0]), media_type="image/png")
+
+
+@router.get(
+    "/api/pond-searches/{search_id}/soil.png",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/png": {}}},
+        404: {"model": Problem, "description": "The search has no soil map, or has expired"},
+    },
+)
+def get_pond_search_soil(search_id: UUID, pool: Pool) -> Response:
+    """Get a heatmap of how well the soil holds water, to lay over a map."""
+    with explain_problems(), pool.connection() as connection:
+        row = (
+            connection.cursor(binary=True)
+            .execute("SELECT soil_preview FROM pond_searches WHERE id = %s", (search_id,))
+            .fetchone()
+        )
+    if row is None or row[0] is None:
+        raise HTTPException(404, "This search has no soil map, or has expired")
     return Response(bytes(row[0]), media_type="image/png")
