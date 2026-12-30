@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import UUID, uuid4
+
 import pytest
 from procrastinate.testing import InMemoryConnector
 from tarn_terrain.datasets import DatasetId
@@ -24,6 +26,29 @@ def test_loads_each_waiting_raster_once(monkeypatch: pytest.MonkeyPatch) -> None
         test_app.run_worker(wait=False, install_signal_handlers=False)
     assert loaded == [(DatasetId.NASADEM, "a"), (DatasetId.NASADEM, "b")]
     assert [job["status"] for job in connector.jobs.values()] == ["succeeded", "succeeded"]
+
+
+def test_searches_run_before_waiting_rasters(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran: list[object] = []
+
+    def connect(conninfo: str) -> InMemoryConnection:
+        return InMemoryConnection()
+
+    def load(connection: object, dataset_id: DatasetId, item_id: str) -> None:
+        ran.append(item_id)
+
+    def search(connection: object, search_id: UUID) -> None:
+        ran.append(search_id)
+
+    monkeypatch.setattr("psycopg.connect", connect)
+    monkeypatch.setattr(worker, "load_item", load)
+    monkeypatch.setattr(worker, "run_search", search)
+    search_id = uuid4()
+    with worker.app.replace_connector(InMemoryConnector()) as test_app:
+        worker.enqueue_load(DatasetId.NASADEM, "a")
+        worker.enqueue_search(search_id)
+        test_app.run_worker(wait=False, install_signal_handlers=False)
+    assert ran == [search_id, "a"]
 
 
 class InMemoryConnection:

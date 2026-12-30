@@ -16,6 +16,7 @@ export function Layout() {
           <nav aria-label="Pages">
             <Link to="/profile">Profile</Link>
             <Link to="/export">Export</Link>
+            <Link to="/ponds">Ponds</Link>
           </nav>
         </header>
         <Outlet />

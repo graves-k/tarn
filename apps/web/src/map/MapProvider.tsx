@@ -1,6 +1,11 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
-import { MapContext, type MapControls, type Overlay } from "./map-context";
+import {
+  MapContext,
+  type MapControls,
+  type Overlay,
+  type Place,
+} from "./map-context";
 import { close, type Path, type Position, type ShapeKind } from "./path";
 
 export function MapProvider({ children }: { children: ReactNode }) {
@@ -8,6 +13,8 @@ export function MapProvider({ children }: { children: ReactNode }) {
   const [zoomTarget, setZoomTarget] = useState<Path | null>(null);
   const [marker, setMarker] = useState<Position | null>(null);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const [places, setPlaces] = useState<readonly Place[]>([]);
+  const [selectedPlace, selectPlace] = useState<number | null>(null);
   const [drawingKind, setDrawingKind] = useState<ShapeKind>("line");
   const [draft, setDraft] = useState<Path | null>(null);
   const [onFinish, setOnFinish] = useState<((path: Path) => void) | null>(null);
@@ -46,6 +53,10 @@ export function MapProvider({ children }: { children: ReactNode }) {
       setMarker,
       overlay,
       setOverlay,
+      places,
+      setPlaces,
+      selectedPlace,
+      selectPlace,
       draft,
       setDraft,
       drawingKind,
@@ -60,6 +71,8 @@ export function MapProvider({ children }: { children: ReactNode }) {
       zoomTarget,
       marker,
       overlay,
+      places,
+      selectedPlace,
       draft,
       drawingKind,
       startDrawing,

@@ -307,6 +307,60 @@ button.primary,
   text-align: right;
 }
 
+.form fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.form legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-heading .legend {
+  margin-left: auto;
+}
+
+.results .ponds th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.results .ponds th:not(:first-child) {
+  text-align: right;
+}
+
+.results .ponds button {
+  width: 100%;
+  padding: 0.15rem 0.5rem;
+  text-align: left;
+}
+
+.results .ponds .selected {
+  font-weight: 600;
+}
+
+.results .ponds .selected button {
+  border-color: #ffd84d;
+}
+
 @media (max-width: 48rem) {
   .app {
     grid-template: "header" auto "globe" 50vh "results" auto "panel" auto / minmax(

@@ -1,4 +1,4 @@
-import type { DatasetId } from "@tarn/api-client";
+import type { DatasetId, DatasetSummary } from "@tarn/api-client";
 import { useQuery } from "@tanstack/react-query";
 
 import { datasetsQuery } from "../api";
@@ -6,11 +6,16 @@ import { datasetsQuery } from "../api";
 interface Props {
   value: DatasetId;
   onChange: (id: DatasetId) => void;
+  /** Which datasets to offer. All of them by default. */
+  isOffered?: (dataset: DatasetSummary) => boolean;
 }
 
-export function DatasetField({ value, onChange }: Props) {
+export function DatasetField({ value, onChange, isOffered }: Props) {
   const datasets = useQuery(datasetsQuery);
   const dataset = datasets.data?.find(({ id }) => id === value);
+  const offered = datasets.data?.filter(
+    (dataset) => isOffered?.(dataset) ?? true,
+  );
   return (
     <div className="field">
       <label htmlFor="dataset">Terrain data</label>
@@ -25,7 +30,7 @@ export function DatasetField({ value, onChange }: Props) {
           if (selected) onChange(selected.id);
         }}
       >
-        {datasets.data?.map(({ id, title, resolution_m }) => (
+        {offered?.map(({ id, title, resolution_m }) => (
           <option key={id} value={id}>
             {title} ({resolution_m} m)
           </option>

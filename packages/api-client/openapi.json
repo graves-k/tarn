@@ -257,6 +257,183 @@
         }
       }
     },
+    "/api/pond-searches": {
+      "post": {
+        "summary": "Create Pond Search",
+        "description": "Read the terrain of an area, and start searching it for places to build a pond.",
+        "operationId": "create_pond_search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PondSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PondSearch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request needs too much data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The dataset has no data there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The terrain data source is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pond-searches/{search_id}": {
+      "get": {
+        "summary": "Get Pond Search",
+        "description": "Get the ponds a search has found, once its status is ``done``.",
+        "operationId": "get_pond_search",
+        "parameters": [
+          {
+            "name": "search_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Search Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PondSearchResults"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The search doesn't exist or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pond-searches/{search_id}/preview.png": {
+      "get": {
+        "summary": "Get Pond Search Preview",
+        "description": "Get a picture of the terrain searched, to lay over a map.",
+        "operationId": "get_pond_search_preview",
+        "parameters": [
+          {
+            "name": "search_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Search Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "The search doesn't exist or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Get Health",
@@ -468,6 +645,314 @@
           "postgis_raster_version"
         ],
         "title": "Health"
+      },
+      "Point": {
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "longitude",
+          "latitude"
+        ],
+        "title": "Point"
+      },
+      "PondKind": {
+        "type": "string",
+        "enum": [
+          "dam",
+          "levee",
+          "dug",
+          "hollow"
+        ],
+        "title": "PondKind"
+      },
+      "PondSearch": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vertical_datum": {
+            "$ref": "#/components/schemas/VerticalDatum"
+          },
+          "cell_m": {
+            "type": "number",
+            "title": "Cell M"
+          },
+          "smallest_area_m2": {
+            "type": "number",
+            "title": "Smallest Area M2"
+          },
+          "min_elevation_m": {
+            "type": "number",
+            "title": "Min Elevation M"
+          },
+          "max_elevation_m": {
+            "type": "number",
+            "title": "Max Elevation M"
+          },
+          "coverage_percent": {
+            "type": "number",
+            "title": "Coverage Percent"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vertical_datum",
+          "cell_m",
+          "smallest_area_m2",
+          "min_elevation_m",
+          "max_elevation_m",
+          "coverage_percent",
+          "sources",
+          "preview"
+        ],
+        "title": "PondSearch",
+        "description": "A search that has started. Ask for its results until they are ready."
+      },
+      "PondSearchRequest": {
+        "properties": {
+          "wkt": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Wkt"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "min_area_m2": {
+            "type": "number",
+            "maximum": 200000.0,
+            "minimum": 20.0,
+            "title": "Min Area M2",
+            "default": 500
+          },
+          "max_area_m2": {
+            "type": "number",
+            "maximum": 200000.0,
+            "minimum": 20.0,
+            "title": "Max Area M2",
+            "default": 10000
+          },
+          "min_depth_m": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.05,
+            "title": "Min Depth M",
+            "default": 1
+          },
+          "max_depth_m": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.05,
+            "title": "Max Depth M",
+            "default": 4
+          },
+          "depth_share_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Depth Share Percent",
+            "default": 25
+          },
+          "max_dam_height_m": {
+            "type": "number",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Max Dam Height M",
+            "default": 4.0
+          },
+          "max_dam_length_m": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Dam Length M",
+            "default": 100
+          },
+          "max_dig_depth_m": {
+            "type": "number",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Max Dig Depth M",
+            "default": 1.5
+          },
+          "must_drain": {
+            "type": "boolean",
+            "title": "Must Drain",
+            "default": false
+          },
+          "rainfall_mm": {
+            "type": "number",
+            "maximum": 12000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Rainfall Mm",
+            "default": 750
+          }
+        },
+        "type": "object",
+        "required": [
+          "wkt",
+          "dataset"
+        ],
+        "title": "PondSearchRequest",
+        "description": "Describes a pond by its shape, whatever it is for."
+      },
+      "PondSearchResults": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "ponds": {
+            "items": {
+              "$ref": "#/components/schemas/PondSite"
+            },
+            "type": "array",
+            "title": "Ponds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "ponds"
+        ],
+        "title": "PondSearchResults"
+      },
+      "PondSite": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PondKind"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Outline"
+          },
+          "dams": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/Point"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Dams"
+          },
+          "water_level_m": {
+            "type": "number",
+            "title": "Water Level M"
+          },
+          "area_m2": {
+            "type": "number",
+            "title": "Area M2"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "max_depth_m": {
+            "type": "number",
+            "title": "Max Depth M"
+          },
+          "mean_depth_m": {
+            "type": "number",
+            "title": "Mean Depth M"
+          },
+          "share_in_depth_range": {
+            "type": "number",
+            "title": "Share In Depth Range"
+          },
+          "dam_height_m": {
+            "type": "number",
+            "title": "Dam Height M"
+          },
+          "dam_length_m": {
+            "type": "number",
+            "title": "Dam Length M"
+          },
+          "fill_m3": {
+            "type": "number",
+            "title": "Fill M3"
+          },
+          "cut_m3": {
+            "type": "number",
+            "title": "Cut M3"
+          },
+          "drains": {
+            "type": "boolean",
+            "title": "Drains"
+          },
+          "held_already": {
+            "type": "number",
+            "title": "Held Already"
+          },
+          "catchment_m2": {
+            "type": "number",
+            "title": "Catchment M2"
+          },
+          "catchment_is_partial": {
+            "type": "boolean",
+            "title": "Catchment Is Partial"
+          },
+          "fills_per_year": {
+            "type": "number",
+            "title": "Fills Per Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "score",
+          "outline",
+          "dams",
+          "water_level_m",
+          "area_m2",
+          "volume_m3",
+          "max_depth_m",
+          "mean_depth_m",
+          "share_in_depth_range",
+          "dam_height_m",
+          "dam_length_m",
+          "fill_m3",
+          "cut_m3",
+          "drains",
+          "held_already",
+          "catchment_m2",
+          "catchment_is_partial",
+          "fills_per_year"
+        ],
+        "title": "PondSite"
       },
       "Preview": {
         "properties": {

@@ -1,10 +1,18 @@
 # Tarn
 
-Terrain tools on a 3D globe. Profiles and exports work today; pond siting is planned:
+> **tarn** (noun): a small mountain lake, especially one in a hollow carved by a glacier. From the
+> Old Norse _tjǫrn_, a small lake or pond.
+
+A tarn is what happens when the shape of the land is just right for holding water. This project
+studies the shape of the land, and looks for places where a pond could go.
+
+Terrain tools on a 3D globe. It does three things:
 
 1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
 2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
-3. **Pond siting:** find the best places in an area to build a pond.
+3. **Pond siting:** draw an area, describe a pond by its size and depth, and see the best places
+   to build one with a dam, a levee, or some digging. This is a first screening from the shape of
+   the ground. It doesn't check soil, property lines, or water rights.
 
 ## Screenshots
 
