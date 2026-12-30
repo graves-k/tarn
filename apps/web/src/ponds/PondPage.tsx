@@ -4,19 +4,22 @@ import type {
   PondSearchRequest,
 } from "@tarn/api-client";
 import { useMutation } from "@tanstack/react-query";
-import { type SubmitEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 
 import { api, errorMessage } from "../api";
 import { DatasetField } from "../form/DatasetField";
 import { isShape, ShapeField } from "../form/ShapeField";
+import { SubmitButton } from "../form/SubmitButton";
 import { useMap } from "../map/map-context";
-import { parsePolygon } from "../map/path";
 import { NumberField } from "./NumberField";
 import { PondResults } from "./PondResults";
+import { usePondSearch } from "./usePondSearch";
 
+/** From the .env file. Vite puts it in the code when it builds or starts. */
 const DEFAULT_AREA =
   (import.meta.env.VITE_DEFAULT_POND_AREA as string | undefined) ?? "";
 
+/** What the form starts with. Kept as text, so that people can clear a field while typing. */
 const DEFAULTS = {
   min_area_m2: "500",
   max_area_m2: "10000",
@@ -31,15 +34,21 @@ const DEFAULTS = {
 
 type FieldName = keyof typeof DEFAULTS;
 
+/**
+ * Finds places for a pond. This takes two steps: the API reads the terrain and answers with a
+ * preview, then a worker searches it while the page asks for the results.
+ */
 export function PondPage() {
-  const { cancelDrawing, setPath, zoomTo } = useMap();
+  const { cancelDrawing } = useMap();
   const [wkt, setWkt] = useState(DEFAULT_AREA);
   const [showAreaError, setShowAreaError] = useState(false);
   const [datasetId, setDatasetId] = useState<DatasetId>("3dep-1m");
+  // All the number fields together. `field` below connects each one to its value.
   const [values, setValues] = useState(DEFAULTS);
   const [mustDrain, setMustDrain] = useState(false);
   // Kept apart from the request, so the last search stays up while the next one starts.
   const [search, setSearch] = useState<PondSearch | null>(null);
+  // Step 1: send the form, and get back an id and a preview.
   const request = useMutation({
     mutationFn: async (body: PondSearchRequest) => {
       const { data, error } = await api.POST("/api/pond-searches", { body });
@@ -52,19 +61,24 @@ export function PondPage() {
     },
   });
 
-  useEffect(() => {
-    const path = parsePolygon(DEFAULT_AREA);
-    if (!path) return;
-    setPath(path);
-    zoomTo(path);
-  }, [setPath, zoomTo]);
+  // Step 2: ask for the ponds until they are ready.
+  const results = usePondSearch(search?.id);
+  // True through both steps. Not after an error, so that people can try again.
+  const isSearching =
+    request.isPending ||
+    (search !== null &&
+      (results.isPending ||
+        (results.isSuccess && results.data.status === "searching")));
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isShape("area", wkt)) {
       setShowAreaError(true);
+      // It may be scrolled out of view.
+      document.getElementById("wkt")?.focus();
       return;
     }
+    // Drop a half-drawn shape, since the search uses the finished one.
     cancelDrawing();
     request.mutate({
       wkt,
@@ -82,6 +96,7 @@ export function PondPage() {
     });
   }
 
+  /** The value and change handler for one number field. */
   const field = (name: FieldName) => ({
     value: values[name],
     onChange: (value: string) => {
@@ -198,24 +213,25 @@ export function PondPage() {
             {...field("rainfall_mm")}
           />
 
-          <button
-            type="submit"
-            className="primary"
-            disabled={request.isPending}
-          >
-            {request.isPending ? "Reading terrain…" : "Find ponds"}
-          </button>
-          {request.isError && (
-            <p className="error" role="alert">
-              {request.error.message}
-            </p>
-          )}
+          <SubmitButton
+            label="Find ponds"
+            progress={
+              request.isPending
+                ? "Reading terrain…"
+                : isSearching
+                  ? "Finding ponds…"
+                  : null
+            }
+            error={request.error?.message}
+          />
         </form>
       </main>
       {search && (
         <PondResults
+          // A new search starts with fresh state, such as which layer is on the map.
           key={search.id}
           search={search}
+          results={results}
           isStale={request.isPending}
         />
       )}

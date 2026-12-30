@@ -4,8 +4,10 @@ import { Globe } from "./map/Globe";
 import { MapProvider } from "./map/MapProvider";
 
 /**
- * The globe stays mounted while pages change. Pages render a `.panel`, and optionally a
- * `.results` area below the globe, which the grid puts in place.
+ * What every page shares: the header, the globe, and the state that connects them.
+ *
+ * The globe stays mounted while pages change, since starting it is slow. Pages render a `.panel`,
+ * and optionally a `.results` area below the globe, which the grid puts in place.
  */
 export function Layout() {
   return (
@@ -15,10 +17,11 @@ export function Layout() {
           <h1>Tarn</h1>
           <nav aria-label="Pages">
             <Link to="/profile">Profile</Link>
-            <Link to="/export">Mosaic</Link>
+            <Link to="/mosaic">Mosaic</Link>
             <Link to="/ponds">Ponds</Link>
           </nav>
         </header>
+        {/* The current page. */}
         <Outlet />
         <Globe />
       </div>

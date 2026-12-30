@@ -1,53 +1,42 @@
 import type { PondSearch, PondSite } from "@tarn/api-client";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { api, errorMessage } from "../api";
 import { type Place, useMap } from "../map/map-context";
 import { corners } from "../map/path";
 import { SourceFiles } from "../SourceFiles";
 import { type Layer, MapLayer } from "./MapLayer";
 import { PondDetails } from "./PondDetails";
 import { area, KINDS, meters, soilGrade, volume } from "./describe";
-
-const POLL_MS = 1500;
+import type { usePondSearch } from "./usePondSearch";
 
 interface Props {
   search: PondSearch;
+  /** The ponds, or how far the search is. The page loads them, since its button needs them too. */
+  results: ReturnType<typeof usePondSearch>;
   /** Whether a newer search is on its way. */
   isStale: boolean;
 }
 
+/** Keep only what the globe draws: the pond's outline and its dams. */
 const toPlace = ({ outline, dams }: PondSite): Place => ({
   outline,
   lines: dams,
 });
 
-export function PondResults({ search, isStale }: Props) {
+/** The ponds a search found, in a table and on the globe. Choosing one shows its details. */
+export function PondResults({ search, results, isStale }: Props) {
   const { setOverlay, zoomTo, setPlaces, selectedPlace, selectPlace } =
     useMap();
   const { preview } = search;
   const [layer, setLayer] = useState<Layer>("terrain");
-  const results = useQuery({
-    queryKey: ["pond-search", search.id],
-    queryFn: async ({ signal }) => {
-      const { data, error } = await api.GET("/api/pond-searches/{search_id}", {
-        params: { path: { search_id: search.id } },
-        signal,
-      });
-      if (!data) throw new Error(errorMessage(error));
-      return data;
-    },
-    refetchInterval: ({ state }) =>
-      state.data?.status === "searching" ? POLL_MS : false,
-    staleTime: Infinity,
-  });
   const ponds = results.data?.ponds;
   const soilStatus = results.data?.soil_status;
   const soilOverlay = results.data?.soil_overlay ?? null;
+  // Fall back to the terrain while the soil picture isn't ready.
   const overlayUrl =
     layer === "soil" && soilOverlay ? soilOverlay.url : preview.url;
 
+  // Lay the chosen picture over the globe, and take it off when leaving.
   useEffect(() => {
     const { west, south, east, north } = preview;
     setOverlay({ url: overlayUrl, west, south, east, north });
@@ -61,6 +50,7 @@ export function PondResults({ search, isStale }: Props) {
     zoomTo(corners(preview));
   }, [zoomTo, preview]);
 
+  // Draw the ponds on the globe. When they change or the page closes, clear them and the choice.
   useEffect(() => {
     setPlaces(ponds?.map(toPlace) ?? []);
     return () => {
@@ -69,7 +59,9 @@ export function PondResults({ search, isStale }: Props) {
     };
   }, [setPlaces, selectPlace, ponds]);
 
+  // Share of the area that has no elevations, in percent.
   const missing = 100 - search.coverage_percent;
+  // The globe and the table share the choice, so a click on either one selects a pond.
   const selected = selectedPlace === null ? undefined : ponds?.[selectedPlace];
 
   return (
@@ -99,6 +91,7 @@ export function PondResults({ search, isStale }: Props) {
         </p>
       )}
 
+      {/* Screen readers announce changes in here. */}
       <div role="status">
         {results.isError && <p className="error">{results.error.message}</p>}
         {results.data?.status === "failed" && (

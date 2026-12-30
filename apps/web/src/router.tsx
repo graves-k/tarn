@@ -10,15 +10,18 @@ import { Layout } from "./Layout";
 import { PondPage } from "./ponds/PondPage";
 import { ProfilePage } from "./profile/ProfilePage";
 
+// Every page renders inside the layout, which holds the header and the globe.
 const rootRoute = createRootRoute({ component: Layout });
 
+/** The pages and their addresses. */
 const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
+    // The home page is the Ponds page. Replacing the address keeps the back button working.
     beforeLoad: () => {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- how the router redirects
-      throw redirect({ to: "/profile", replace: true });
+      throw redirect({ to: "/ponds", replace: true });
     },
   }),
   createRoute({
@@ -28,7 +31,7 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({
     getParentRoute: () => rootRoute,
-    path: "/export",
+    path: "/mosaic",
     component: ExportPage,
   }),
   createRoute({
@@ -40,6 +43,7 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({ routeTree });
 
+// Lets TypeScript check the addresses in links and redirects.
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;

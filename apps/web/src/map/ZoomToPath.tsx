@@ -7,8 +7,10 @@ import type { Path } from "./path";
 
 /** Cesium's default field of view, which spans the longer side of the canvas. */
 const FIELD_OF_VIEW = CesiumMath.toRadians(60);
+/** Leaves some room around the path. */
 const MARGIN = 1.15;
 
+/** Flies the camera to look straight down at a path. Draws nothing itself. */
 export function ZoomToPath({ path }: { path: Path }) {
   const { camera, scene } = useCesium();
   useEffect(() => {
@@ -16,6 +18,7 @@ export function ZoomToPath({ path }: { path: Path }) {
     const sphere = BoundingSphere.fromPoints(toCartesians(path));
     // Measure the canvas now: its size may have changed since Cesium's last frame.
     const { clientWidth, clientHeight } = scene.canvas;
+    // The shorter side sees less, so its angle decides how far away to stay.
     const shape =
       Math.min(clientWidth, clientHeight) / Math.max(clientWidth, clientHeight);
     const halfAngle = Math.atan(Math.tan(FIELD_OF_VIEW / 2) * shape);
@@ -24,6 +27,7 @@ export function ZoomToPath({ path }: { path: Path }) {
       offset: new HeadingPitchRange(
         0,
         -CesiumMath.PI_OVER_TWO,
+        // At least 500 m up, so that a tiny shape still has some map around it.
         Math.max((sphere.radius * MARGIN) / Math.sin(halfAngle), 500),
       ),
     });

@@ -1,3 +1,4 @@
+// Starts the web app. Cesium's styles come first, so that ours can override them.
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import "./styles.css";
 
@@ -11,8 +12,10 @@ import { router } from "./router";
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
+// Caches what the API returns, so pages can share it, such as the list of datasets.
 const queryClient = new QueryClient();
 
+// While developing, StrictMode mounts every component twice, to show effects that don't clean up.
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

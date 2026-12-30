@@ -10,10 +10,12 @@ import {
 import { toCartesians } from "./geometry";
 import { type Place, useMap } from "./map-context";
 
+/** Ponds in blue, dams in red, and yellow around the selected one. */
 const WATER = Color.fromCssColorString("#2f9bff");
 const SELECTED = Color.fromCssColorString("#ffd84d");
 const LINE = Color.fromCssColorString("#ff5a36");
 
+/** How wide a badge appears on the screen. */
 const BADGE_PIXELS = 26;
 /** Draw badges larger than they appear, so they stay sharp on dense screens. */
 const BADGE_SCALE = 2;
@@ -68,10 +70,13 @@ interface Props {
   onClick: (() => void) | undefined;
 }
 
+/** One place: its water, outline, dams, and badge. Clicking any of them selects it. */
 function PlaceShape({ place, number, isSelected, onClick }: Props) {
+  // Cesium rebuilds a shape when it gets new positions, so keep them until the place changes.
   const outline = useMemo(() => toCartesians(place.outline), [place]);
   const hierarchy = useMemo(() => new PolygonHierarchy(outline), [outline]);
   const lines = useMemo(() => place.lines.map(toCartesians), [place]);
+  // The middle of the outline's box, for the badge.
   const center = useMemo(() => {
     const longitudes = place.outline.map(({ longitude }) => longitude);
     const latitudes = place.outline.map(({ latitude }) => latitude);
@@ -84,6 +89,7 @@ function PlaceShape({ place, number, isSelected, onClick }: Props) {
     () => drawBadge(number, isSelected),
     [number, isSelected],
   );
+  // Leave the handler out while drawing, so that clicks only add points.
   const click = onClick && { onClick };
 
   return (
@@ -116,6 +122,7 @@ function PlaceShape({ place, number, isSelected, onClick }: Props) {
         <BillboardGraphics
           image={badge}
           scale={1 / BADGE_SCALE}
+          // Never hidden behind the ground or other shapes.
           disableDepthTestDistance={Number.POSITIVE_INFINITY}
         />
       </Entity>

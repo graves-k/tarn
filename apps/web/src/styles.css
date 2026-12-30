@@ -97,14 +97,50 @@ button.primary,
 
 .panel {
   grid-area: panel;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1rem 0;
   overflow-y: auto;
+  /* Keeps fields reached with the keyboard out from under the button. */
+  scroll-padding-bottom: 5rem;
 }
 
 .form {
-  display: grid;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   gap: 1.25rem;
   margin-top: 1rem;
+}
+
+/* Stays at the bottom of the panel while the rest of the form scrolls. */
+.form-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  margin: auto -1rem 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
+
+.spinner {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.5rem;
+  border: 2px solid;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
 }
 
 .field {
@@ -402,5 +438,16 @@ button.primary,
 
   .results {
     max-height: none;
+  }
+
+  /* Here the whole page scrolls, and the form comes last. */
+  .form-actions {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+  }
+
+  .panel {
+    padding-bottom: 6rem;
   }
 }
