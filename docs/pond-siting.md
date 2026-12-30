@@ -28,7 +28,8 @@ then adjust. Tarn never asks what the pond is for.
 The terrain is resampled to square cells, measured in meters. Cells are as small as the source data
 allows, but grow up to 10 m in large areas to keep searches quick.
 
-The extra 500 m only supplies water. Ponds and dams stay inside the area you drew.
+The extra 500 m only supplies water. Ponds and dams stay inside the area you drew, so a natural
+hollow that crosses its edge is left out.
 
 ### 2. Trace the water
 
