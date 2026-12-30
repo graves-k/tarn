@@ -127,3 +127,30 @@ see edits. The devcontainer has its own database, and uses the same ports as an 
 
 Add a SQL file to `db/migrations`, named with the next number, such as `V3__add_rasters.sql`, then
 run `pnpm db:migrate`. Don't edit a migration that has already run: Flyway will refuse to continue.
+
+## Data sources
+
+- **Elevation:** [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) in the United States, and
+  [NASADEM](https://planetarycomputer.microsoft.com/dataset/nasadem) from NASA for most of the world.
+- **Soil:** [gNATSGO](https://planetarycomputer.microsoft.com/dataset/gnatsgo-rasters) maps and
+  [Soil Data Access](https://sdmdataaccess.sc.egov.usda.gov/) ratings, from the USDA.
+- **Street map:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+- **Satellite, US:** [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map)
+  and the USDA.
+- **Satellite, world:** [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (Contains
+  modified Copernicus Sentinel data 2016), under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **3D terrain on the globe:** [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by
+  Mapzen, from [these sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+  It is only for looking at. Tarn's results never use it.
+
+Most elevation files and the soil maps are read through Microsoft's
+[Planetary Computer](https://planetarycomputer.microsoft.com/). The 1 m lidar files come from the
+USGS, and are found with the University of Washington's
+[stac-3dep-1m](https://github.com/uw-cryo/stac-3dep-1m) catalog.
+
+## License
+
+Tarn's code is under the [MIT License](LICENSE). Code copied from other projects is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The site
+that `pnpm build` makes includes the licenses of its libraries, in `licenses.md`.

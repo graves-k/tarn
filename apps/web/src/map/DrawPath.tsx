@@ -19,7 +19,10 @@ const SAME_POINT_PIXELS = 5;
 
 /** The place on the globe under a point on the screen, or null if that is sky. */
 function pick(scene: Scene, screen: Cartesian2): Position | null {
-  const cartesian = scene.camera.pickEllipsoid(screen);
+  const ray = scene.camera.getPickRay(screen);
+  // The ground may not have loaded yet. The smooth globe is close enough then.
+  const cartesian =
+    (ray && scene.globe.pick(ray, scene)) ?? scene.camera.pickEllipsoid(screen);
   if (!cartesian) return null;
   const { longitude, latitude } = Cartographic.fromCartesian(cartesian);
   return {
@@ -33,7 +36,13 @@ function isLastPoint(scene: Scene, draft: Path, screen: Cartesian2): boolean {
   const last = draft.at(-1);
   if (!last) return false;
   const lastScreen = scene.cartesianToCanvasCoordinates(
-    Cartesian3.fromDegrees(last.longitude, last.latitude),
+    Cartesian3.fromDegrees(
+      last.longitude,
+      last.latitude,
+      scene.globe.getHeight(
+        Cartographic.fromDegrees(last.longitude, last.latitude),
+      ),
+    ),
   );
   return (
     lastScreen !== undefined &&

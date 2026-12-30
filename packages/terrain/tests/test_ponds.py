@@ -111,6 +111,15 @@ def test_natural_hollows_need_little_work() -> None:
     assert ponds[0].held_already > 0.9
 
 
+def test_skips_hollows_that_cross_the_edge_of_the_area() -> None:
+    ground = valley(0.02, 0.05)
+    rows, columns = np.mgrid[0:300, 0:151]
+    ground -= 2.5 * np.exp(-((rows - 150) ** 2 + (columns - 75) ** 2) / (2 * 9**2))
+    criteria = replace(DEEP, max_dam_height_m=0, min_area_m2=100, min_depth_m=0.7)
+    assert find_ponds(ground, rows > 100, CELL, criteria)
+    assert find_ponds(ground, rows > 150, CELL, criteria) == []
+
+
 def test_skips_existing_lakes() -> None:
     ground = valley(0.02, 0.1)
     level = ground[200, 75] + 3
