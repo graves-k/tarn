@@ -4,14 +4,18 @@ import type {
   PondSearchRequest,
 } from "@tarn/api-client";
 import { useMutation } from "@tanstack/react-query";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 
 import { api, errorMessage } from "../api";
 import { DatasetField } from "../form/DatasetField";
 import { isShape, ShapeField } from "../form/ShapeField";
 import { useMap } from "../map/map-context";
+import { parsePolygon } from "../map/path";
 import { NumberField } from "./NumberField";
 import { PondResults } from "./PondResults";
+
+const DEFAULT_AREA =
+  (import.meta.env.VITE_DEFAULT_POND_AREA as string | undefined) ?? "";
 
 const DEFAULTS = {
   min_area_m2: "500",
@@ -28,8 +32,8 @@ const DEFAULTS = {
 type FieldName = keyof typeof DEFAULTS;
 
 export function PondPage() {
-  const { cancelDrawing } = useMap();
-  const [wkt, setWkt] = useState("");
+  const { cancelDrawing, setPath, zoomTo } = useMap();
+  const [wkt, setWkt] = useState(DEFAULT_AREA);
   const [showAreaError, setShowAreaError] = useState(false);
   const [datasetId, setDatasetId] = useState<DatasetId>("3dep-1m");
   const [values, setValues] = useState(DEFAULTS);
@@ -47,6 +51,13 @@ export function PondPage() {
       setSearch(null);
     },
   });
+
+  useEffect(() => {
+    const path = parsePolygon(DEFAULT_AREA);
+    if (!path) return;
+    setPath(path);
+    zoomTo(path);
+  }, [setPath, zoomTo]);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

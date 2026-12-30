@@ -60,6 +60,9 @@ docker compose up --build --watch
 Database migrations run at startup, and code changes reach the running containers automatically.
 Add `--volumes` to `docker compose down` to also delete the database.
 
+To start the Ponds page with an area filled in, copy `.env.example` to `.env`, set
+`VITE_DEFAULT_POND_AREA` to a WKT polygon, and start the app again.
+
 Search Planetary Computer for terrain data that intersects a point, line, or area, given as
 [WKT](https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry) with longitude first:
 
