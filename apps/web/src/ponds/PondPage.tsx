@@ -1,0 +1,214 @@
+import type {
+  DatasetId,
+  PondSearch,
+  PondSearchRequest,
+} from "@tarn/api-client";
+import { useMutation } from "@tanstack/react-query";
+import { type SubmitEvent, useState } from "react";
+
+import { api, errorMessage } from "../api";
+import { DatasetField } from "../form/DatasetField";
+import { isShape, ShapeField } from "../form/ShapeField";
+import { useMap } from "../map/map-context";
+import { NumberField } from "./NumberField";
+import { PondResults } from "./PondResults";
+
+const DEFAULTS = {
+  min_area_m2: "500",
+  max_area_m2: "10000",
+  min_depth_m: "1",
+  max_depth_m: "4",
+  depth_share_percent: "25",
+  max_dam_height_m: "4",
+  max_dam_length_m: "100",
+  max_dig_depth_m: "1.5",
+  rainfall_mm: "750",
+};
+
+type FieldName = keyof typeof DEFAULTS;
+
+export function PondPage() {
+  const { cancelDrawing } = useMap();
+  const [wkt, setWkt] = useState("");
+  const [showAreaError, setShowAreaError] = useState(false);
+  // Lidar shows more, but doesn't cover the whole country.
+  const [datasetId, setDatasetId] = useState<DatasetId>("3dep-seamless");
+  const [values, setValues] = useState(DEFAULTS);
+  const [mustDrain, setMustDrain] = useState(false);
+  // Kept apart from the request, so the last search stays up while the next one starts.
+  const [search, setSearch] = useState<PondSearch | null>(null);
+  const request = useMutation({
+    mutationFn: async (body: PondSearchRequest) => {
+      const { data, error } = await api.POST("/api/pond-searches", { body });
+      if (!data) throw new Error(errorMessage(error));
+      return data;
+    },
+    onSuccess: setSearch,
+    onError: () => {
+      setSearch(null);
+    },
+  });
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isShape("area", wkt)) {
+      setShowAreaError(true);
+      return;
+    }
+    cancelDrawing();
+    request.mutate({
+      wkt,
+      dataset: datasetId,
+      min_area_m2: Number(values.min_area_m2),
+      max_area_m2: Number(values.max_area_m2),
+      min_depth_m: Number(values.min_depth_m),
+      max_depth_m: Number(values.max_depth_m),
+      depth_share_percent: Number(values.depth_share_percent),
+      max_dam_height_m: Number(values.max_dam_height_m),
+      max_dam_length_m: Number(values.max_dam_length_m),
+      max_dig_depth_m: Number(values.max_dig_depth_m),
+      must_drain: mustDrain,
+      rainfall_mm: Number(values.rainfall_mm),
+    });
+  }
+
+  const field = (name: FieldName) => ({
+    value: values[name],
+    onChange: (value: string) => {
+      setValues((current) => ({ ...current, [name]: value }));
+    },
+  });
+
+  return (
+    <>
+      <main className="panel">
+        <h2>Find pond sites</h2>
+        <form className="form" onSubmit={submit}>
+          <ShapeField
+            kind="area"
+            wkt={wkt}
+            onChange={(text) => {
+              setWkt(text);
+              setShowAreaError(false);
+            }}
+            showError={showAreaError}
+          />
+          <DatasetField
+            value={datasetId}
+            onChange={setDatasetId}
+            isOffered={(dataset) => dataset.supports_pond_siting}
+          />
+
+          <fieldset>
+            <legend>Pond</legend>
+            <div className="field-pair">
+              <NumberField
+                label="Smallest"
+                unit="m²"
+                min={20}
+                max={200_000}
+                {...field("min_area_m2")}
+              />
+              <NumberField
+                label="Largest"
+                unit="m²"
+                min={20}
+                max={200_000}
+                {...field("max_area_m2")}
+              />
+              <NumberField
+                label="Depth from"
+                unit="m"
+                min={0.05}
+                max={10}
+                {...field("min_depth_m")}
+              />
+              <NumberField
+                label="Depth to"
+                unit="m"
+                min={0.05}
+                max={10}
+                {...field("max_depth_m")}
+              />
+            </div>
+            <NumberField
+              label="Share at that depth"
+              unit="%"
+              min={1}
+              max={100}
+              hint="At least this much of the pond is between those depths. Use a high share for an even, shallow pond."
+              {...field("depth_share_percent")}
+            />
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={mustDrain}
+                onChange={(event) => {
+                  setMustDrain(event.target.checked);
+                }}
+              />
+              Must drain without a pump
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Earthwork</legend>
+            <div className="field-pair">
+              <NumberField
+                label="Dam height"
+                unit="m"
+                min={0}
+                max={4}
+                {...field("max_dam_height_m")}
+              />
+              <NumberField
+                label="Dam length"
+                unit="m"
+                min={0}
+                max={1000}
+                {...field("max_dam_length_m")}
+              />
+            </div>
+            <NumberField
+              label="Dig depth"
+              unit="m"
+              min={0}
+              max={4}
+              hint="The most you would build or dig. Use 0 for no dams or no digging."
+              {...field("max_dig_depth_m")}
+            />
+          </fieldset>
+
+          <NumberField
+            label="Rainfall"
+            unit="mm a year"
+            min={1}
+            max={12_000}
+            hint="Used to estimate whether enough water runs in."
+            {...field("rainfall_mm")}
+          />
+
+          <button
+            type="submit"
+            className="primary"
+            disabled={request.isPending}
+          >
+            {request.isPending ? "Reading terrain…" : "Find ponds"}
+          </button>
+          {request.isError && (
+            <p className="error" role="alert">
+              {request.error.message}
+            </p>
+          )}
+        </form>
+      </main>
+      {search && (
+        <PondResults
+          key={search.id}
+          search={search}
+          isStale={request.isPending}
+        />
+      )}
+    </>
+  );
+}

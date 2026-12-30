@@ -88,6 +88,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pond-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Pond Search
+         * @description Read the terrain of an area, and start searching it for places to build a pond.
+         */
+        post: operations["create_pond_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pond-searches/{search_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pond Search
+         * @description Get the ponds a search has found, once its status is ``done``.
+         */
+        get: operations["get_pond_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pond-searches/{search_id}/preview.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pond Search Preview
+         * @description Get a picture of the terrain searched, to lay over a map.
+         */
+        get: operations["get_pond_search_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -195,6 +255,152 @@ export interface components {
             status: "ok";
             /** Postgis Raster Version */
             postgis_raster_version: string;
+        };
+        /** Point */
+        Point: {
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+        };
+        /**
+         * PondKind
+         * @enum {string}
+         */
+        PondKind: "dam" | "levee" | "dug" | "hollow";
+        /**
+         * PondSearch
+         * @description A search that has started. Ask for its results until they are ready.
+         */
+        PondSearch: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            vertical_datum: components["schemas"]["VerticalDatum"];
+            /** Cell M */
+            cell_m: number;
+            /** Smallest Area M2 */
+            smallest_area_m2: number;
+            /** Min Elevation M */
+            min_elevation_m: number;
+            /** Max Elevation M */
+            max_elevation_m: number;
+            /** Coverage Percent */
+            coverage_percent: number;
+            /** Sources */
+            sources: string[];
+            preview: components["schemas"]["Preview"];
+        };
+        /**
+         * PondSearchRequest
+         * @description Describes a pond by its shape, whatever it is for.
+         */
+        PondSearchRequest: {
+            /** Wkt */
+            wkt: string;
+            dataset: components["schemas"]["DatasetId"];
+            /**
+             * Min Area M2
+             * @default 500
+             */
+            min_area_m2: number;
+            /**
+             * Max Area M2
+             * @default 10000
+             */
+            max_area_m2: number;
+            /**
+             * Min Depth M
+             * @default 1
+             */
+            min_depth_m: number;
+            /**
+             * Max Depth M
+             * @default 4
+             */
+            max_depth_m: number;
+            /**
+             * Depth Share Percent
+             * @default 25
+             */
+            depth_share_percent: number;
+            /**
+             * Max Dam Height M
+             * @default 4
+             */
+            max_dam_height_m: number;
+            /**
+             * Max Dam Length M
+             * @default 100
+             */
+            max_dam_length_m: number;
+            /**
+             * Max Dig Depth M
+             * @default 1.5
+             */
+            max_dig_depth_m: number;
+            /**
+             * Must Drain
+             * @default false
+             */
+            must_drain: boolean;
+            /**
+             * Rainfall Mm
+             * @default 750
+             */
+            rainfall_mm: number;
+        };
+        /** PondSearchResults */
+        PondSearchResults: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "searching" | "done" | "failed";
+            /** Ponds */
+            ponds: components["schemas"]["PondSite"][];
+        };
+        /** PondSite */
+        PondSite: {
+            kind: components["schemas"]["PondKind"];
+            /** Score */
+            score: number;
+            /** Outline */
+            outline: components["schemas"]["Point"][];
+            /** Dams */
+            dams: components["schemas"]["Point"][][];
+            /** Water Level M */
+            water_level_m: number;
+            /** Area M2 */
+            area_m2: number;
+            /** Volume M3 */
+            volume_m3: number;
+            /** Max Depth M */
+            max_depth_m: number;
+            /** Mean Depth M */
+            mean_depth_m: number;
+            /** Share In Depth Range */
+            share_in_depth_range: number;
+            /** Dam Height M */
+            dam_height_m: number;
+            /** Dam Length M */
+            dam_length_m: number;
+            /** Fill M3 */
+            fill_m3: number;
+            /** Cut M3 */
+            cut_m3: number;
+            /** Drains */
+            drains: boolean;
+            /** Held Already */
+            held_already: number;
+            /** Catchment M2 */
+            catchment_m2: number;
+            /** Catchment Is Partial */
+            catchment_is_partial: boolean;
+            /** Fills Per Year */
+            fills_per_year: number;
         };
         /** Preview */
         Preview: {
@@ -506,6 +712,155 @@ export interface operations {
                 };
             };
             /** @description The export doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pond_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PondSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PondSearch"];
+                };
+            };
+            /** @description The request needs too much data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dataset has no data there */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The terrain data source is unavailable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Database unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_pond_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PondSearchResults"];
+                };
+            };
+            /** @description The search doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pond_search_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description The search doesn't exist or has expired */
             404: {
                 headers: {
                     [name: string]: unknown;
