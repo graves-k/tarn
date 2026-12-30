@@ -29,7 +29,7 @@ from tarn_terrain.soil import Rating, SoilMap, SoilReport
 
 from tarn_stac.elevation import SourceUnavailableError
 from tarn_stac.export import to_preview, to_ratings_preview
-from tarn_stac.mosaic import AreaTooLargeError, Mosaic, build_mosaic, resample
+from tarn_stac.mosaic import AreaTooLargeError, AreaTooSmallError, Mosaic, build_mosaic, resample
 from tarn_stac.sampling import Grid
 from tarn_stac.soil import read_soil
 
@@ -67,7 +67,7 @@ class Point:
 @dataclass(frozen=True, slots=True)
 class SoilRating:
     suitability: float
-    """From 0 to 1."""
+    """From 0 for poor to 1 for good."""
     limits: list[str]
     """What is wrong with the soil, in the USDA's words, worst first."""
 
@@ -75,35 +75,52 @@ class SoilRating:
 @dataclass(frozen=True, slots=True)
 class PondSoil:
     names: list[str]
+    """The USDA's map units under the pond, largest share first."""
     holding: SoilRating | None
+    """How well the ground would hold water. None if it isn't rated."""
     dam: SoilRating | None
+    """How good a dam the soil would make. None if it isn't rated, or there is no dam."""
 
 
 @dataclass(frozen=True, slots=True)
 class PondSite:
     """A pond, in WGS 84 degrees."""
 
+    # The API returns these as they are, so changes here change its schema.
+
     kind: PondKind
     score: float
+    """From 0 to 100."""
     outline: list[Point]
     """Closed: the last point repeats the first."""
     dams: list[list[Point]]
+    """Center lines of dams and levees."""
     water_level_m: float
     area_m2: float
     volume_m3: float
     max_depth_m: float
     mean_depth_m: float
     share_in_depth_range: float
+    """From 0 to 1."""
     dam_height_m: float
     dam_length_m: float
     fill_m3: float
+    """Earth in the dam."""
     cut_m3: float
+    """Earth dug out."""
     drains: bool
+    """Whether it can empty without a pump."""
     held_already: float
+    """Share of the volume, from 0 to 1, that the ground would hold with no work. A high share can
+    mean a pond is there already, or a road whose culvert the terrain data doesn't show."""
     catchment_m2: float
+    """The land that drains into it."""
     catchment_is_partial: bool
+    """Whether more land may drain in from beyond the terrain that was read."""
     fills_per_year: float
+    """How many times over a year's runoff would fill it."""
     soil: PondSoil | None
+    """None if the search had no soil map."""
 
 
 def read_terrain(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Terrain | None:
@@ -127,6 +144,8 @@ def read_terrain(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Terra
     inside = rasterio.features.geometry_mask(
         [mapping(outline)], (height, width), Affine(*grid.transform), invert=True
     )
+    if not inside.any():
+        raise AreaTooSmallError
     elevations = resample(mosaic.values_m, mosaic.grid, grid)
     return Terrain(grid, elevations, inside, mosaic.item_ids, mosaic.remote_item_ids)
 

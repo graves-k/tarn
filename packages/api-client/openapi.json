@@ -1044,9 +1044,11 @@
           "held_already",
           "catchment_m2",
           "catchment_is_partial",
-          "fills_per_year"
+          "fills_per_year",
+          "soil"
         ],
-        "title": "PondSite"
+        "title": "PondSite",
+        "description": "A pond, in WGS 84 degrees."
       },
       "PondSoil": {
         "properties": {
@@ -1153,7 +1155,7 @@
             "title": "Spacing M"
           },
           "statistics": {
-            "$ref": "#/components/schemas/ProfileStatistics"
+            "$ref": "#/components/schemas/ProfileStats"
           },
           "points": {
             "items": {
@@ -1252,7 +1254,7 @@
         ],
         "title": "ProfileRequest"
       },
-      "ProfileStatistics": {
+      "ProfileStats": {
         "properties": {
           "length_m": {
             "type": "number",
@@ -1318,7 +1320,7 @@
           "steepest_descent_percent",
           "coverage_percent"
         ],
-        "title": "ProfileStatistics"
+        "title": "ProfileStats"
       },
       "SoilOverlay": {
         "properties": {

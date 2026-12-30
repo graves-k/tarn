@@ -69,12 +69,13 @@ def drain(elevations_m: FloatArray) -> Drainage:
 
     inner = (slice(1, -1), slice(1, -1))
     rows, columns = np.divmod(downstream[inner], stride)
+    # Copies, since flattening a slice of a larger array would copy it each time.
     return Drainage(
-        filled_m=filled[inner],
+        filled_m=filled[inner].copy(),
         downstream=np.where(downstream[inner] < 0, -1, (rows - 1) * width + columns - 1),
-        cells=np.array(cells, dtype=np.int64).reshape(padded.shape)[inner],
-        reaches_edge=np.array(touches, dtype=np.bool_).reshape(padded.shape)[inner],
-        rank=np.array(rank, dtype=np.int64).reshape(padded.shape)[inner],
+        cells=np.array(cells, dtype=np.int64).reshape(padded.shape)[inner].copy(),
+        reaches_edge=np.array(touches, dtype=np.bool_).reshape(padded.shape)[inner].copy(),
+        rank=np.array(rank, dtype=np.int64).reshape(padded.shape)[inner].copy(),
     )
 
 

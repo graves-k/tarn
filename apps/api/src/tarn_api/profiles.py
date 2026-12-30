@@ -1,5 +1,4 @@
 import math
-from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
@@ -7,7 +6,7 @@ from pydantic import AfterValidator, BaseModel, Field
 from tarn_stac.elevation import read_elevations
 from tarn_stac.search import parse_wkt
 from tarn_terrain.datasets import DatasetId, VerticalDatum, get_dataset
-from tarn_terrain.profile import Path, summarize
+from tarn_terrain.profile import Path, ProfileStats, summarize
 
 from tarn_api.database import Pool
 from tarn_api.terrain_data import PROBLEMS, explain_problems, load_in_background
@@ -47,26 +46,11 @@ class ProfilePoint(BaseModel):
     elevation_m: float | None
 
 
-class ProfileStatistics(BaseModel):
-    length_m: float
-    min_elevation_m: float
-    min_elevation_distance_m: float
-    max_elevation_m: float
-    max_elevation_distance_m: float
-    mean_elevation_m: float
-    net_change_m: float
-    ascent_m: float
-    descent_m: float
-    steepest_climb_percent: float
-    steepest_descent_percent: float
-    coverage_percent: float
-
-
 class Profile(BaseModel):
     dataset: DatasetId
     vertical_datum: VerticalDatum
     spacing_m: float
-    statistics: ProfileStatistics
+    statistics: ProfileStats
     points: list[ProfilePoint]
     sources: list[str]
     """The STAC items the elevations came from."""
@@ -97,7 +81,7 @@ def create_profile(request: ProfileRequest, pool: Pool) -> Profile:
         dataset=dataset.id,
         vertical_datum=dataset.vertical_datum,
         spacing_m=samples.spacing_m,
-        statistics=ProfileStatistics(**asdict(statistics)),
+        statistics=statistics,
         points=[
             ProfilePoint(
                 distance_m=round(distance, 2),

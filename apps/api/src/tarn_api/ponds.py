@@ -6,14 +6,14 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 from tarn_stac.mosaic import AreaTooLargeError, AreaTooSmallError
-from tarn_stac.pond_search import draw_terrain, read_terrain, save_search
+from tarn_stac.pond_search import PondSite, draw_terrain, read_terrain, save_search
 from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum, get_dataset
-from tarn_terrain.ponds import MAX_DAM_HEIGHT_M, PondCriteria, PondKind, smallest_area_m2
+from tarn_terrain.ponds import MAX_DAM_HEIGHT_M, PondCriteria, smallest_area_m2
 from tarn_terrain.render import COLORS, RATING_COLORS, UNRATED_COLORS
 from tarn_worker.app import enqueue_search
 
 from tarn_api.database import Pool
-from tarn_api.exports import Preview, check_area, parse_area
+from tarn_api.exports import Preview, check_area, parse_area, read_file
 from tarn_api.terrain_data import PROBLEMS, Problem, explain_problems, load_in_background
 
 router = APIRouter()
@@ -71,63 +71,6 @@ class PondSearch(BaseModel):
     sources: list[str]
     """The STAC items the elevations came from, newest first."""
     preview: Preview
-
-
-class Point(BaseModel):
-    longitude: float
-    latitude: float
-
-
-class SoilRating(BaseModel):
-    suitability: float
-    """From 0 for poor to 1 for good."""
-    limits: list[str]
-    """What is wrong with the soil, in the USDA's words, worst first."""
-
-
-class PondSoil(BaseModel):
-    names: list[str]
-    """The USDA's map units under the pond, largest share first."""
-    holding: SoilRating | None
-    """How well the ground would hold water. Null if it isn't rated."""
-    dam: SoilRating | None
-    """How good a dam the soil would make. Null if it isn't rated, or there is no dam."""
-
-
-class PondSite(BaseModel):
-    kind: PondKind
-    score: float
-    """From 0 to 100."""
-    outline: list[Point]
-    """The last point repeats the first."""
-    dams: list[list[Point]]
-    """Center lines of dams and levees."""
-    water_level_m: float
-    area_m2: float
-    volume_m3: float
-    max_depth_m: float
-    mean_depth_m: float
-    share_in_depth_range: float
-    """From 0 to 1."""
-    dam_height_m: float
-    dam_length_m: float
-    fill_m3: float
-    """Earth in the dam."""
-    cut_m3: float
-    """Earth dug out."""
-    drains: bool
-    """Whether it can empty without a pump."""
-    held_already: float
-    """Share of the volume, from 0 to 1, that the ground would hold with no work. A high share can
-    mean a pond is there already, or a road whose culvert the terrain data doesn't show."""
-    catchment_m2: float
-    """The land that drains into it."""
-    catchment_is_partial: bool
-    """Whether more land may drain in from beyond the terrain that was read."""
-    fills_per_year: float
-    """How many times over a year's runoff would fill it."""
-    soil: PondSoil | None = None
-    """Null if the search had no soil map."""
 
 
 class SoilOverlay(BaseModel):
@@ -241,7 +184,7 @@ def get_pond_search(search_id: UUID, pool: Pool) -> PondSearchResults:
         status = "failed"
     return PondSearchResults(
         status=status,
-        ponds=[PondSite.model_validate(pond) for pond in ponds],
+        ponds=ponds,
         soil_status=soil_status,
         soil_sources=soil_sources,
         soil_overlay=SoilOverlay(
@@ -261,15 +204,9 @@ def get_pond_search(search_id: UUID, pool: Pool) -> PondSearchResults:
 )
 def get_pond_search_preview(search_id: UUID, pool: Pool) -> Response:
     """Get a picture of the terrain searched, to lay over a map."""
-    with explain_problems(), pool.connection() as connection:
-        row = (
-            connection.cursor(binary=True)
-            .execute("SELECT preview FROM pond_searches WHERE id = %s", (search_id,))
-            .fetchone()
-        )
-    if row is None:
-        raise HTTPException(404, "This search has expired. Run it again")
-    return Response(bytes(row[0]), media_type="image/png")
+    query = "SELECT preview FROM pond_searches WHERE id = %s"
+    content = read_file(pool, query, search_id, "This search has expired. Run it again")
+    return Response(content, media_type="image/png")
 
 
 @router.get(
@@ -282,12 +219,6 @@ def get_pond_search_preview(search_id: UUID, pool: Pool) -> Response:
 )
 def get_pond_search_soil(search_id: UUID, pool: Pool) -> Response:
     """Get a heatmap of how well the soil holds water, to lay over a map."""
-    with explain_problems(), pool.connection() as connection:
-        row = (
-            connection.cursor(binary=True)
-            .execute("SELECT soil_preview FROM pond_searches WHERE id = %s", (search_id,))
-            .fetchone()
-        )
-    if row is None or row[0] is None:
-        raise HTTPException(404, "This search has no soil map, or has expired")
-    return Response(bytes(row[0]), media_type="image/png")
+    query = "SELECT soil_preview FROM pond_searches WHERE id = %s"
+    content = read_file(pool, query, search_id, "This search has no soil map, or has expired")
+    return Response(content, media_type="image/png")

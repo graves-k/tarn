@@ -1,6 +1,7 @@
 """Find terrain rasters in STAC catalogs."""
 
 from datetime import UTC, datetime
+from itertools import islice
 
 import planetary_computer  # pyright: ignore[reportMissingTypeStubs]
 import shapely
@@ -46,10 +47,10 @@ def search_items(dataset_id: DatasetId, area: BaseGeometry, limit: int) -> list[
         collections=[dataset_id.value],
         intersects=mapping(area),
         query=None if gsd is None else {"gsd": {"eq": gsd}},
-        max_items=limit,
     )
+    # Pages load as they are needed. Unusable items don't count toward the limit.
+    usable = islice((item for item in search.items() if is_usable(item.id)), limit)
     # Ties go by id, as in `store.find_rasters`, so both give the same elevations.
-    usable = [item for item in search.items() if is_usable(item.id)]
     items = sorted(usable, key=lambda item: item.id)
     return sorted(items, key=acquired, reverse=True)
 

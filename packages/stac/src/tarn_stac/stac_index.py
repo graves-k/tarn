@@ -114,7 +114,7 @@ def read_index(url: str) -> Index:
     with requests.Session() as session:
         try:
             return parse_index(RemoteFile(session, url))
-        except pa.ArrowException as error:
+        except (pa.ArrowException, KeyError) as error:
             raise requests.RequestException(f"unreadable index: {error}") from error
 
 

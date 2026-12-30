@@ -387,7 +387,10 @@ export interface components {
             soil_sources: string[];
             soil_overlay: components["schemas"]["SoilOverlay"] | null;
         };
-        /** PondSite */
+        /**
+         * PondSite
+         * @description A pond, in WGS 84 degrees.
+         */
         PondSite: {
             kind: components["schemas"]["PondKind"];
             /** Score */
@@ -426,7 +429,7 @@ export interface components {
             catchment_is_partial: boolean;
             /** Fills Per Year */
             fills_per_year: number;
-            soil?: components["schemas"]["PondSoil"] | null;
+            soil: components["schemas"]["PondSoil"] | null;
         };
         /** PondSoil */
         PondSoil: {
@@ -461,7 +464,7 @@ export interface components {
             vertical_datum: components["schemas"]["VerticalDatum"];
             /** Spacing M */
             spacing_m: number;
-            statistics: components["schemas"]["ProfileStatistics"];
+            statistics: components["schemas"]["ProfileStats"];
             /** Points */
             points: components["schemas"]["ProfilePoint"][];
             /** Sources */
@@ -491,8 +494,8 @@ export interface components {
              */
             min_climb_m: number;
         };
-        /** ProfileStatistics */
-        ProfileStatistics: {
+        /** ProfileStats */
+        ProfileStats: {
             /** Length M */
             length_m: number;
             /** Min Elevation M */

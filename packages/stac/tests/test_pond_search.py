@@ -1,20 +1,27 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
+from typing import cast
+
 import numpy as np
 import pytest
+from psycopg_pool import ConnectionPool
 from rasterio.crs import CRS
 from rasterio.io import MemoryFile
 from shapely.geometry import Polygon, box
+from tarn_stac import pond_search
+from tarn_stac.mosaic import AreaTooSmallError, Mosaic, start_mosaic
 from tarn_stac.pond_search import (
     Terrain,
     draw_soil,
     draw_terrain,
     pack,
+    read_terrain,
     search_terrain,
     unpack,
     utm_zone,
 )
 from tarn_stac.sampling import Grid
+from tarn_terrain.datasets import Dataset, DatasetId, get_dataset
 from tarn_terrain.ponds import PondCriteria
 from tarn_terrain.soil import Rating, SoilMap, SoilUnit
 
@@ -98,3 +105,17 @@ def test_soil_lines_up_with_the_terrain() -> None:
     assert green[height // 4, width // 4] == 0xF6
     assert green[height // 4, width * 3 // 4] == 0x64
     assert green[height * 3 // 4, width // 4] in (0x5F, 0x89)
+
+
+def test_areas_smaller_than_a_cell_are_too_small(monkeypatch: pytest.MonkeyPatch) -> None:
+    def build(_: object, dataset: Dataset, area: Polygon, cell_m: float) -> Mosaic:
+        utm = Grid(CRS.from_epsg(26913), (10, 0, 300_000, 0, -10, 4_600_000), 1, 1)
+        mosaic = start_mosaic(utm, area)
+        mosaic.fill("a", (slice(None), slice(None)), np.ones(mosaic.inside.shape, np.float32))
+        return mosaic
+
+    monkeypatch.setattr(pond_search, "build_mosaic", build)
+    pool, dataset = cast(ConnectionPool, None), get_dataset(DatasetId.SEAMLESS_3DEP)
+    with pytest.raises(AreaTooSmallError):
+        read_terrain(pool, dataset, box(-105.25, 39.95, -105.24998, 39.95002))
+    assert read_terrain(pool, dataset, box(-105.25, 39.95, -105.249, 39.951)) is not None
