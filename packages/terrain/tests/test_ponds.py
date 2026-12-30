@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from tarn_terrain.drainage import FloatArray
 from tarn_terrain.ponds import Pond, PondCriteria, PondKind, find_ponds, runoff_mm
+from tarn_terrain.soil import Rating, SoilMap, SoilUnit
 
 CELL = 2.0
 DEEP = PondCriteria(
@@ -124,3 +125,30 @@ def test_runoff_rises_faster_than_rain() -> None:
     assert runoff_mm(0) == 0
     assert runoff_mm(400) / 400 == pytest.approx(0.07, abs=0.01)
     assert runoff_mm(1000) / 1000 == pytest.approx(0.31, abs=0.01)
+
+
+def test_better_soil_raises_the_score_but_poor_soil_excludes_nothing() -> None:
+    ground = valley(0.02, 0.1)
+    allowed = np.ones(ground.shape, dtype=np.bool_)
+    good = SoilUnit("Clay", Rating(1.0), Rating(1.0))
+    poor = SoilUnit("Sand", Rating(0.0, {"Seepage": 1.0}), Rating(0.0, {"Piping": 1.0}))
+    unit_at = np.zeros(ground.shape, dtype=np.int64)
+    unit_at[150:] = 1
+    ponds = find_ponds(ground, allowed, CELL, DEEP, SoilMap(unit_at, [good, poor]))
+    best = ponds[0].soil
+    assert best is not None and best.names == ["Clay"]
+    assert best.holding == Rating(1.0) and best.dam == Rating(1.0)
+    sandy = [pond for pond in ponds if pond.soil and pond.soil.names == ["Sand"]]
+    assert sandy
+    assert sandy[0].soil and sandy[0].soil.dam == Rating(0.0, {"Piping": 1.0})
+    assert sandy[0].score < 70
+
+
+def test_unrated_soil_is_unknown() -> None:
+    ground = valley(0.02, 0.1)
+    allowed = np.ones(ground.shape, dtype=np.bool_)
+    unit_at = np.full(ground.shape, -1)
+    soil = SoilMap(unit_at, [SoilUnit("Clay", Rating(1.0), Rating(1.0))])
+    ponds = find_ponds(ground, allowed, CELL, DEEP, soil)
+    assert ponds[0].soil is not None
+    assert (ponds[0].soil.names, ponds[0].soil.holding, ponds[0].soil.dam) == ([], None, None)

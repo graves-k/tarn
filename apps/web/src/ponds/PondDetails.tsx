@@ -1,6 +1,13 @@
 import type { PondSite } from "@tarn/api-client";
 
-import { area, meters, volume, warnings } from "./describe";
+import {
+  area,
+  meters,
+  soilGrade,
+  soilLimits,
+  volume,
+  warnings,
+} from "./describe";
 
 export function PondDetails({ pond }: { pond: PondSite }) {
   const hasDam = pond.dam_length_m > 0;
@@ -48,7 +55,30 @@ export function PondDetails({ pond }: { pond: PondSite }) {
             </small>
           </dd>
         </div>
+        {pond.soil && (
+          <div>
+            <dt>Soil for holding water</dt>
+            <dd>
+              {soilGrade(pond.soil.holding)}
+              <small>{soilLimits(pond.soil.holding)}</small>
+            </dd>
+          </div>
+        )}
+        {pond.soil && hasDam && (
+          <div>
+            <dt>Soil for the dam</dt>
+            <dd>
+              {soilGrade(pond.soil.dam)}
+              <small>{soilLimits(pond.soil.dam)}</small>
+            </dd>
+          </div>
+        )}
       </dl>
+      {pond.soil && pond.soil.names.length > 0 && (
+        <p>
+          <small>Mapped soil: {pond.soil.names.join("; ")}</small>
+        </p>
+      )}
       {warnings(pond).map((warning) => (
         <p key={warning} className="notice">
           ⚠ {warning}

@@ -6,7 +6,7 @@ import { api, errorMessage } from "../api";
 import { type Place, useMap } from "../map/map-context";
 import { SourceFiles } from "../SourceFiles";
 import { PondDetails } from "./PondDetails";
-import { area, KINDS, meters, volume } from "./describe";
+import { area, KINDS, meters, soilGrade, volume } from "./describe";
 
 const POLL_MS = 1500;
 
@@ -40,6 +40,7 @@ export function PondResults({ search, isStale }: Props) {
     staleTime: Infinity,
   });
   const ponds = results.data?.ponds;
+  const soilStatus = results.data?.soil_status;
 
   // Zoom once the results are on the page, since they take space from the globe.
   useEffect(() => {
@@ -117,6 +118,17 @@ export function PondResults({ search, isStale }: Props) {
 
       {ponds && ponds.length > 0 && (
         <>
+          {soilStatus === "missing" && (
+            <p className="notice">
+              No soil ratings here, so the scores leave soil out.
+            </p>
+          )}
+          {soilStatus === "unavailable" && (
+            <p className="notice">
+              ⚠ The soil data couldn’t be read, so the scores leave soil out.
+              Search again later to include it.
+            </p>
+          )}
           <table className="ponds">
             <thead>
               <tr>
@@ -126,6 +138,7 @@ export function PondResults({ search, isStale }: Props) {
                 <th scope="col">Deepest</th>
                 <th scope="col">Water</th>
                 <th scope="col">Earth to move</th>
+                {soilStatus === "used" && <th scope="col">Soil</th>}
               </tr>
             </thead>
             <tbody>
@@ -151,6 +164,9 @@ export function PondResults({ search, isStale }: Props) {
                   <td>{meters(pond.max_depth_m)}</td>
                   <td>{volume(pond.volume_m3)}</td>
                   <td>{volume(Math.max(pond.fill_m3, pond.cut_m3))}</td>
+                  {soilStatus === "used" && (
+                    <td>{soilGrade(pond.soil?.holding)}</td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -158,15 +174,20 @@ export function PondResults({ search, isStale }: Props) {
           {selected && <PondDetails pond={selected} />}
           <p className="notice">
             <small>
-              A first screening from the shape of the ground. It doesn’t know
-              the soil, property lines, or water rights. Have an engineer check
-              a site before building a dam.
+              A first screening from the shape of the ground
+              {soilStatus === "used" && " and soil maps"}. It doesn’t know
+              property lines or water rights.{" "}
+              {soilStatus === "used" &&
+                "Soil maps are too coarse to trust at one spot, so dig test pits. "}
+              Have an engineer check a site before building a dam.
             </small>
           </p>
         </>
       )}
 
-      <SourceFiles sources={search.sources} />
+      <SourceFiles
+        sources={[...search.sources, ...(results.data?.soil_sources ?? [])]}
+      />
     </section>
   );
 }

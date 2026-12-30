@@ -1,7 +1,7 @@
 import type { PondSite } from "@tarn/api-client";
 import { expect, test } from "vitest";
 
-import { area, volume, warnings } from "./describe";
+import { area, soilGrade, soilLimits, volume, warnings } from "./describe";
 
 const POND: PondSite = {
   kind: "dam",
@@ -23,12 +23,28 @@ const POND: PondSite = {
   catchment_m2: 100_000,
   catchment_is_partial: false,
   fills_per_year: 5,
+  soil: null,
 };
 
 test("rounds estimates to two digits", () => {
   expect(area(4466)).toBe(`${(4500).toLocaleString()} m²`);
   expect(area(103_000)).toBe("10.3 ha");
   expect(volume(78.4)).toBe("78 m³");
+});
+
+test("describes soil in plain words", () => {
+  expect(soilGrade(null)).toBe("Unknown");
+  expect(soilGrade({ suitability: 0.9, limits: [] })).toBe("Good");
+  expect(soilGrade({ suitability: 0.5, limits: [] })).toBe("Fair");
+  const poor = { suitability: 0.1, limits: ["Seepage", "Gypsum content"] };
+  expect(soilGrade(poor)).toBe("Poor");
+  expect(soilLimits(poor)).toBe("Leaks, gypsum content");
+  expect(
+    warnings({ ...POND, soil: { names: ["Water"], holding: poor, dam: null } }),
+  ).toEqual([
+    expect.stringContaining("liner"),
+    expect.stringContaining("shows water"),
+  ]);
 });
 
 test("warns only when something needs a check", () => {

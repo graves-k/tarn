@@ -24,10 +24,13 @@ from rasterio.crs import CRS
 from shapely.geometry import Polygon, mapping, shape
 from tarn_terrain.datasets import Dataset
 from tarn_terrain.ponds import Pond, PondCriteria, PondKind, find_ponds
+from tarn_terrain.soil import Rating, SoilMap, SoilReport
 
+from tarn_stac.elevation import SourceUnavailableError
 from tarn_stac.export import to_preview
 from tarn_stac.mosaic import AreaTooLargeError, Mosaic, build_mosaic, resample
 from tarn_stac.sampling import Grid
+from tarn_stac.soil import read_soil
 
 MARGIN_M = 500
 """Terrain to read around the area, since the land that feeds a pond may lie outside it."""
@@ -61,6 +64,21 @@ class Point:
 
 
 @dataclass(frozen=True, slots=True)
+class SoilRating:
+    suitability: float
+    """From 0 to 1."""
+    limits: list[str]
+    """What is wrong with the soil, in the USDA's words, worst first."""
+
+
+@dataclass(frozen=True, slots=True)
+class PondSoil:
+    names: list[str]
+    holding: SoilRating | None
+    dam: SoilRating | None
+
+
+@dataclass(frozen=True, slots=True)
 class PondSite:
     """A pond, in WGS 84 degrees."""
 
@@ -84,6 +102,7 @@ class PondSite:
     catchment_m2: float
     catchment_is_partial: bool
     fills_per_year: float
+    soil: PondSoil | None
 
 
 def read_terrain(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Terrain | None:
@@ -145,9 +164,11 @@ def draw_terrain(terrain: Terrain) -> tuple[bytes, tuple[float, float, float, fl
     )
 
 
-def search_terrain(terrain: Terrain, criteria: PondCriteria) -> list[PondSite]:
+def search_terrain(
+    terrain: Terrain, criteria: PondCriteria, soil: SoilMap | None = None
+) -> list[PondSite]:
     ponds = find_ponds(
-        terrain.elevations_m.astype(np.float64), terrain.inside, terrain.cell_m, criteria
+        terrain.elevations_m.astype(np.float64), terrain.inside, terrain.cell_m, criteria, soil
     )
     return [locate(terrain.grid, pond) for pond in ponds]
 
@@ -194,7 +215,15 @@ def locate(grid: Grid, pond: Pond) -> PondSite:
         catchment_m2=pond.catchment_m2,
         catchment_is_partial=pond.catchment_is_partial,
         fills_per_year=pond.fills_per_year,
+        soil=pond.soil and describe_soil(pond.soil),
     )
+
+
+def describe_soil(report: SoilReport) -> PondSoil:
+    def describe(rating: Rating | None) -> SoilRating | None:
+        return rating and SoilRating(rating.suitability, list(rating.limits))
+
+    return PondSoil(report.names, describe(report.holding), describe(report.dam))
 
 
 def to_degrees(crs: CRS, points: NDArray[np.float64]) -> list[Point]:
@@ -224,7 +253,10 @@ def save_search(
 
 
 def run_search(connection: Connection, search_id: UUID) -> None:
-    """Search saved terrain, and save the ponds or that it failed."""
+    """Search saved terrain, and save the ponds or that it failed.
+
+    Soil maps are read here, and not with the terrain, since a search can do without them.
+    """
     row = (
         connection.cursor(binary=True)
         .execute("SELECT criteria, terrain FROM pond_searches WHERE id = %s", (search_id,))
@@ -232,15 +264,27 @@ def run_search(connection: Connection, search_id: UUID) -> None:
     )
     if row is None or row[1] is None:
         return  # Expired, or already over.
+    soil_status, soil_sources = None, list[str]()
     try:
-        ponds = search_terrain(unpack(row[1]), PondCriteria(**row[0]))
+        terrain = unpack(row[1])
+        soil = None
+        try:
+            result = read_soil(terrain.grid, terrain.inside)
+            soil_status = "used" if result else "missing"
+            if result:
+                soil, soil_sources = result
+        except SourceUnavailableError:
+            logger.warning("No soil for pond search %s", search_id, exc_info=True)
+            soil_status = "unavailable"
+        ponds = search_terrain(terrain, PondCriteria(**row[0]), soil)
         status, found = "done", [asdict(pond) for pond in ponds]
     except Exception:
         logger.exception("Pond search %s failed", search_id)
         status, found = "failed", []
     connection.execute(
-        "UPDATE pond_searches SET status = %s, ponds = %s, terrain = NULL WHERE id = %s",
-        (status, Jsonb(found), search_id),
+        "UPDATE pond_searches SET status = %s, ponds = %s, soil_status = %s, soil_sources = %s,"
+        " terrain = NULL WHERE id = %s",
+        (status, Jsonb(found), soil_status, soil_sources, search_id),
     )
 
 

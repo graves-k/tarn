@@ -361,6 +361,10 @@ export interface components {
             status: "searching" | "done" | "failed";
             /** Ponds */
             ponds: components["schemas"]["PondSite"][];
+            /** Soil Status */
+            soil_status: ("used" | "missing" | "unavailable") | null;
+            /** Soil Sources */
+            soil_sources: string[];
         };
         /** PondSite */
         PondSite: {
@@ -401,6 +405,14 @@ export interface components {
             catchment_is_partial: boolean;
             /** Fills Per Year */
             fills_per_year: number;
+            soil?: components["schemas"]["PondSoil"] | null;
+        };
+        /** PondSoil */
+        PondSoil: {
+            /** Names */
+            names: string[];
+            holding: components["schemas"]["SoilRating"] | null;
+            dam: components["schemas"]["SoilRating"] | null;
         };
         /** Preview */
         Preview: {
@@ -484,6 +496,13 @@ export interface components {
             steepest_descent_percent: number;
             /** Coverage Percent */
             coverage_percent: number;
+        };
+        /** SoilRating */
+        SoilRating: {
+            /** Suitability */
+            suitability: number;
+            /** Limits */
+            limits: string[];
         };
         /** ValidationError */
         ValidationError: {
