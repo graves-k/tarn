@@ -3,8 +3,10 @@ import type { PondSearch, SoilOverlay } from "@tarn/api-client";
 import { Ramp } from "../Ramp";
 import { meters } from "./describe";
 
+/** The pictures that can lie over the search area. */
 export type Layer = "terrain" | "soil";
 
+/** What each button says. */
 const LABELS: Record<Layer, string> = {
   terrain: "Terrain",
   soil: "Soil",
@@ -22,6 +24,7 @@ interface Props {
 export function MapLayer({ search, soil, layer, onChange }: Props) {
   return (
     <div className="map-layer">
+      {/* Without a soil map there is nothing to choose. */}
       {soil && (
         <div className="choices" role="group" aria-label="Show on the map">
           {(["terrain", "soil"] as const).map((choice) => (
@@ -38,6 +41,7 @@ export function MapLayer({ search, soil, layer, onChange }: Props) {
           ))}
         </div>
       )}
+      {/* What the colors on the map mean. */}
       {soil && layer === "soil" ? (
         <div className="legend">
           <span>Soil holds water:</span>
@@ -61,6 +65,7 @@ export function MapLayer({ search, soil, layer, onChange }: Props) {
   );
 }
 
+/** Diagonal stripes, 3 pixels each, like those on the map where soil isn't rated. */
 function stripes(colors: string[]): string {
   const stops = colors.map(
     (color, index) =>

@@ -10,8 +10,10 @@ interface Props {
   isOffered?: (dataset: DatasetSummary) => boolean;
 }
 
+/** Chooses the elevation data, and says which places it covers. */
 export function DatasetField({ value, onChange, isOffered }: Props) {
   const datasets = useQuery(datasetsQuery);
+  // Looked up in the whole list, since the chosen one is not always on offer.
   const dataset = datasets.data?.find(({ id }) => id === value);
   const offered = datasets.data?.filter(
     (dataset) => isOffered?.(dataset) ?? true,
@@ -24,6 +26,7 @@ export function DatasetField({ value, onChange, isOffered }: Props) {
         value={value}
         aria-describedby="dataset-hint"
         onChange={(event) => {
+          // The browser gives any text. Finding it in the list proves that it is a dataset's id.
           const selected = datasets.data?.find(
             ({ id }) => id === event.target.value,
           );

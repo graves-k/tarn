@@ -14,10 +14,12 @@ interface Props {
   isStale: boolean;
 }
 
+/** A finished profile: its statistics, chart, and data table. */
 export function ProfileResults({ profile, isStale }: Props) {
   const { setMarker, zoomTo } = useMap();
   const datasets = useQuery(datasetsQuery);
   const [units, setUnits] = useState<Units>("metric");
+  // The table can have a thousand rows or more, so build it only while it is open.
   const [showTable, setShowTable] = useState(false);
 
   const { statistics: stats, points } = profile;
@@ -27,6 +29,7 @@ export function ProfileResults({ profile, isStale }: Props) {
     zoomTo(points);
   }, [zoomTo, points]);
 
+  // Take the chart's marker off the globe when leaving.
   useEffect(
     () => () => {
       setMarker(null);
@@ -37,10 +40,12 @@ export function ProfileResults({ profile, isStale }: Props) {
   const title = datasets.data?.find(({ id }) => id === profile.dataset)?.title;
   const height = heightScale(units);
   const distance = distanceScale(units, stats.length_m);
+  /** Where along the path something is. */
   const at = (distance_m: number) => `at ${format(distance_m, distance, 2)}`;
   const percent = (value: number) =>
     `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
 
+  // The figures above the chart, in the order they appear.
   const tiles: { label: string; value: string; note?: string }[] = [
     { label: "Length", value: format(stats.length_m, distance, 2) },
     {
@@ -119,6 +124,7 @@ export function ProfileResults({ profile, isStale }: Props) {
         points={points}
         distance={distance}
         height={height}
+        // Marks the point under the crosshair on the globe.
         onHighlight={setMarker}
       />
 

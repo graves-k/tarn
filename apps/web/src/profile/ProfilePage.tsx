@@ -6,6 +6,7 @@ import { api, errorMessage } from "../api";
 import { ProfileForm } from "./ProfileForm";
 import { ProfileResults } from "./ProfileResults";
 
+/** Measures the elevation along a path. Sends the form, and shows the profile that comes back. */
 export function ProfilePage() {
   // Kept apart from the request, so the last profile stays up while the next one loads.
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -27,7 +28,7 @@ export function ProfilePage() {
         <h2>Terrain profile</h2>
         <ProfileForm
           isPending={request.isPending}
-          error={request.error?.message ?? null}
+          error={request.error?.message}
           onSubmit={request.mutate}
         />
       </main>

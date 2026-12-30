@@ -13,6 +13,7 @@ import { ZoomToPath } from "./ZoomToPath";
 /** The 3D globe. Uses OpenStreetMap imagery, so no Cesium ion token is needed. */
 export function Globe() {
   const { path, marker, overlay, draft, zoomTarget } = useMap();
+  // Made once, since a new layer would load all of the map again.
   const [baseLayer] = useState(
     () =>
       new ImageryLayer(
@@ -36,8 +37,10 @@ export function Globe() {
         infoBox={false}
         selectionIndicator={false}
       >
+        {/* Pages choose what to show here, through `useMap`. */}
         {overlay && <ImageOverlay overlay={overlay} />}
         <Places />
+        {/* While drawing, the draft takes the place of the finished path. */}
         {draft ? <DrawPath draft={draft} /> : path && <PathLine path={path} />}
         {marker && <Marker position={marker} />}
         {zoomTarget && <ZoomToPath path={zoomTarget} />}

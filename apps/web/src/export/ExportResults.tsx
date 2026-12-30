@@ -15,12 +15,14 @@ interface Props {
   isStale: boolean;
 }
 
+/** A size in kB or MB, in steps of 1,000 as browsers show downloads. */
 function fileSize(bytes: number): string {
   const [value, unit] =
     bytes >= 1e6 ? [bytes / 1e6, "MB"] : [bytes / 1e3, "kB"];
   return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${unit}`;
 }
 
+/** The finished GeoTIFF: a preview on the globe, a download link, and what is in it. */
 export function ExportResults({ result, isStale }: Props) {
   const { setOverlay, zoomTo } = useMap();
   const datasets = useQuery(datasetsQuery);
@@ -35,6 +37,7 @@ export function ExportResults({ result, isStale }: Props) {
     };
   }, [setOverlay, zoomTo, preview]);
 
+  // Until the datasets load, the heading shows the id instead.
   const title = datasets.data?.find(({ id }) => id === result.dataset)?.title;
   const missing = 100 - result.coverage_percent;
 
@@ -66,6 +69,7 @@ export function ExportResults({ result, isStale }: Props) {
         </a>
         <div className="legend">
           <span>{meters(result.min_elevation_m, 0)}</span>
+          {/* What the preview's colors mean. */}
           <Ramp colors={preview.colors} />
           <span>{meters(result.max_elevation_m, 0)}</span>
         </div>

@@ -10,12 +10,15 @@ import {
 import { followGround, toCartesians } from "./geometry";
 import type { Path, Position } from "./path";
 
+/** The same blue as `--accent` in styles.css. */
 const LINE = Color.fromCssColorString("#338ced");
 
 /** A path on the globe, with a dot at each waypoint. */
 export function PathLine({ path }: { path: Path }) {
+  // Working out the route takes time, so only do it when the path changes.
   const line = useMemo(() => followGround(path), [path]);
   const vertices = useMemo(() => toCartesians(path), [path]);
+  // Made once and reused, since each material takes up graphics memory.
   const [material] = useState(() =>
     Material.fromType("PolylineOutline", {
       color: LINE,
@@ -26,6 +29,7 @@ export function PathLine({ path }: { path: Path }) {
 
   return (
     <>
+      {/* A single point has no line yet, such as after the first click. */}
       {line.length >= 2 && (
         <PolylineCollection>
           <Polyline positions={line} width={7} material={material} />
@@ -47,6 +51,7 @@ export function PathLine({ path }: { path: Path }) {
   );
 }
 
+/** One dot, for the place on the globe that matches the chart's crosshair. */
 export function Marker({ position }: { position: Position }) {
   return (
     <PointPrimitiveCollection>
