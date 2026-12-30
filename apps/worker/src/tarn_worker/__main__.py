@@ -5,13 +5,17 @@ import contextlib
 import logging
 import sys
 
-from tarn_worker.app import app
+from tarn_worker.app import app, keep_recovering_jobs
 
 
 async def main() -> None:
     async with app.open_async():
+        recovery = asyncio.create_task(keep_recovering_jobs())
         # One slot for loading rasters, and one for people waiting on a search.
-        await app.run_worker_async(concurrency=2, delete_jobs="successful")
+        try:
+            await app.run_worker_async(concurrency=2, delete_jobs="successful")
+        finally:
+            recovery.cancel()
 
 
 if __name__ == "__main__":
