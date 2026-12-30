@@ -13,26 +13,22 @@ import { SubmitButton } from "../form/SubmitButton";
 import { useMap } from "../map/map-context";
 import { NumberField } from "./NumberField";
 import { PondResults } from "./PondResults";
+import { PRESETS } from "./presets";
 import { usePondSearch } from "./usePondSearch";
 
 /** From the .env file. Vite puts it in the code when it builds or starts. */
 const DEFAULT_AREA =
   (import.meta.env.VITE_DEFAULT_POND_AREA as string | undefined) ?? "";
 
-/** What the form starts with. Kept as text, so that people can clear a field while typing. */
-const DEFAULTS = {
-  min_area_m2: "500",
-  max_area_m2: "10000",
-  min_depth_m: "1",
-  max_depth_m: "4",
-  depth_share_percent: "25",
-  max_dam_height_m: "4",
-  max_dam_length_m: "100",
-  max_dig_depth_m: "1.5",
-  rainfall_mm: "750",
-};
+/** The number fields. Kept as text, so that people can clear a field while typing. */
+type Values = Record<
+  keyof (typeof PRESETS)[number]["values"] | "rainfall_mm",
+  string
+>;
 
-type FieldName = keyof typeof DEFAULTS;
+const DEFAULTS: Values = { ...PRESETS[0].values, rainfall_mm: "750" };
+
+type FieldName = keyof Values;
 
 /**
  * Finds places for a pond. This takes two steps: the API reads the terrain and answers with a
@@ -123,6 +119,32 @@ export function PondPage() {
             onChange={setDatasetId}
             isOffered={(dataset) => dataset.supports_pond_siting}
           />
+
+          <div className="field" role="group" aria-labelledby="presets-label">
+            <strong id="presets-label">Start from</strong>
+            <div className="presets">
+              {PRESETS.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  // Pressed while the form still matches the preset.
+                  aria-pressed={
+                    mustDrain === preset.mustDrain &&
+                    Object.entries(preset.values).every(
+                      ([name, value]) => values[name as FieldName] === value,
+                    )
+                  }
+                  onClick={() => {
+                    setValues((current) => ({ ...current, ...preset.values }));
+                    setMustDrain(preset.mustDrain);
+                  }}
+                >
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+            <small>Fills in the pond and earthwork settings below.</small>
+          </div>
 
           <fieldset>
             <legend>Pond</legend>
