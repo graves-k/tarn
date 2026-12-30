@@ -20,9 +20,13 @@ Terrain tools on a 3D globe. It does three things:
 
 ## Screenshots
 
-![Terrain Profile](screenshots/terrain-profile.png)
-
-![Export Mosaics](screenshots/terrain-export.png)
+| Screenshot                                                                                            | What it shows                                                                                                            |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| <img src="screenshots/profile.png" alt="Elevation profile of a path in the Swiss Alps" width="600">   | **Profile:** the elevation along a path in the Swiss Alps, with its length, climb, and steepest slopes.                  |
+| <img src="screenshots/mosaic.png" alt="Shaded terrain of an area in the Swiss Alps" width="600">      | **Mosaic:** a preview of an area's terrain, ready to download as a GeoTIFF.                                              |
+| <img src="screenshots/pond-sites.png" alt="Ten numbered pond sites on terrain in Kansas" width="600"> | **Pond sites:** the 10 best places for a pond in an area of Kansas, scored and compared.                                 |
+| <img src="screenshots/pond-dam.png" alt="A pond outlined in yellow behind a red dam" width="600">     | **One site up close:** the pond's outline, its dam in red, and details such as depth, earthwork, water supply, and soil. |
+| <img src="screenshots/pond-soil.png" alt="Green heatmap of soil under the pond sites" width="600">    | **Soil heatmap:** how well the soil holds water across the same area. Lighter green is better.                           |
 
 ## Quickstart
 
