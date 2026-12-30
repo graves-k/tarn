@@ -28,6 +28,37 @@ function roundOff(value: number): string {
   return Number(value.toPrecision(2)).toLocaleString();
 }
 
+export type SoilRating = NonNullable<NonNullable<PondSite["soil"]>["holding"]>;
+
+export function soilGrade(rating: SoilRating | null | undefined): string {
+  if (!rating) return "Unknown";
+  if (rating.suitability >= 2 / 3) return "Good";
+  return rating.suitability >= 1 / 3 ? "Fair" : "Poor";
+}
+
+/** Plain words for the USDA's. Any others are shown as they are. */
+const SOIL_LIMITS: Record<string, string> = {
+  Seepage: "leaks",
+  "Depth to bedrock": "shallow bedrock",
+  "Depth to cemented pan": "shallow hard layer",
+  "Depth to saturated zone": "wet ground",
+  "Thin layer": "thin soil",
+  "Hard to pack": "hard to compact",
+  Piping: "washes out easily",
+  Ponding: "standing water",
+  "Large stones": "large stones",
+  "Organic matter content": "too much organic matter",
+  Permafrost: "permafrost",
+  Salinity: "salty",
+};
+
+export function soilLimits(rating: SoilRating | null | undefined): string {
+  const text = (rating?.limits ?? [])
+    .map((limit) => SOIL_LIMITS[limit] ?? limit.toLowerCase())
+    .join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** What to check about a site before trusting its score. */
 export function warnings(pond: PondSite): string[] {
   const found: string[] = [];
@@ -42,6 +73,14 @@ export function warnings(pond: PondSite): string[] {
     found.push(
       "Far more water runs in than the pond holds. It needs a large spillway.",
     );
+  }
+  if (pond.soil?.holding && soilGrade(pond.soil.holding) === "Poor") {
+    found.push(
+      "The soil may not hold water. The pond could need a clay or plastic liner.",
+    );
+  }
+  if (pond.soil?.names.some((name) => /^water(,|$)/i.test(name))) {
+    found.push("The soil map shows water here already.");
   }
   return found;
 }

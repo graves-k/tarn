@@ -834,12 +834,37 @@
             },
             "type": "array",
             "title": "Ponds"
+          },
+          "soil_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "used",
+                  "missing",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soil Status"
+          },
+          "soil_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Soil Sources"
           }
         },
         "type": "object",
         "required": [
           "status",
-          "ponds"
+          "ponds",
+          "soil_status",
+          "soil_sources"
         ],
         "title": "PondSearchResults"
       },
@@ -928,6 +953,16 @@
           "fills_per_year": {
             "type": "number",
             "title": "Fills Per Year"
+          },
+          "soil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PondSoil"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -953,6 +988,44 @@
           "fills_per_year"
         ],
         "title": "PondSite"
+      },
+      "PondSoil": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names"
+          },
+          "holding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SoilRating"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SoilRating"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "names",
+          "holding",
+          "dam"
+        ],
+        "title": "PondSoil"
       },
       "Preview": {
         "properties": {
@@ -1187,6 +1260,27 @@
           "coverage_percent"
         ],
         "title": "ProfileStatistics"
+      },
+      "SoilRating": {
+        "properties": {
+          "suitability": {
+            "type": "number",
+            "title": "Suitability"
+          },
+          "limits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suitability",
+          "limits"
+        ],
+        "title": "SoilRating"
       },
       "ValidationError": {
         "properties": {

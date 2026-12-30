@@ -78,6 +78,22 @@ class Point(BaseModel):
     latitude: float
 
 
+class SoilRating(BaseModel):
+    suitability: float
+    """From 0 for poor to 1 for good."""
+    limits: list[str]
+    """What is wrong with the soil, in the USDA's words, worst first."""
+
+
+class PondSoil(BaseModel):
+    names: list[str]
+    """The USDA's map units under the pond, largest share first."""
+    holding: SoilRating | None
+    """How well the ground would hold water. Null if it isn't rated."""
+    dam: SoilRating | None
+    """How good a dam the soil would make. Null if it isn't rated, or there is no dam."""
+
+
 class PondSite(BaseModel):
     kind: PondKind
     score: float
@@ -110,12 +126,19 @@ class PondSite(BaseModel):
     """Whether more land may drain in from beyond the terrain that was read."""
     fills_per_year: float
     """How many times over a year's runoff would fill it."""
+    soil: PondSoil | None = None
+    """Null if the search had no soil map."""
 
 
 class PondSearchResults(BaseModel):
     status: Literal["searching", "done", "failed"]
     ponds: list[PondSite]
     """Best first."""
+    soil_status: Literal["used", "missing", "unavailable"] | None
+    """Whether the scores include the soil. It is ``missing`` where no soil is rated, such as
+    outside the United States, and ``unavailable`` if the soil data couldn't be read."""
+    soil_sources: list[str]
+    """The STAC items the soil map came from."""
 
 
 @router.post("/api/pond-searches", responses=PROBLEMS)
@@ -190,16 +213,22 @@ def get_pond_search(search_id: UUID, pool: Pool) -> PondSearchResults:
     """Get the ponds a search has found, once its status is ``done``."""
     with explain_problems(), pool.connection() as connection:
         row = connection.execute(
-            "SELECT status, ponds, created_at, now() FROM pond_searches WHERE id = %s",
+            "SELECT status, ponds, soil_status, soil_sources, created_at, now()"
+            " FROM pond_searches WHERE id = %s",
             (search_id,),
         ).fetchone()
     if row is None:
         raise HTTPException(404, "This search has expired. Run it again")
-    status, ponds, created_at, now = row
+    status, ponds, soil_status, soil_sources, created_at, now = row
     assert isinstance(created_at, datetime)
     if status == "searching" and now - created_at > TIME_LIMIT:
         status = "failed"
-    return PondSearchResults(status=status, ponds=[PondSite.model_validate(pond) for pond in ponds])
+    return PondSearchResults(
+        status=status,
+        ponds=[PondSite.model_validate(pond) for pond in ponds],
+        soil_status=soil_status,
+        soil_sources=soil_sources,
+    )
 
 
 @router.get(

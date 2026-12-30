@@ -1,6 +1,7 @@
 """Find places to build a pond, by damming a valley, digging a basin, or raising a levee.
 
-This is a first screening. It knows the shape of the ground, not its soil or who owns the water.
+This is a first screening. It knows the shape of the ground, and its soil where that is mapped, but
+not who owns the water.
 """
 
 import math
@@ -11,6 +12,7 @@ from enum import StrEnum
 import numpy as np
 
 from tarn_terrain.drainage import Drainage, FloatArray, IntArray, Mask, drain
+from tarn_terrain.soil import SoilMap, SoilReport
 
 MAX_DAM_HEIGHT_M = 4.0
 CREST_WIDTH_M = 3.0
@@ -31,6 +33,11 @@ IDEAL_FILLS_PER_YEAR = (2.0, 30.0)
 MIN_WATER_PER_EARTH = 0.3
 EVAPORATIVE_DEMAND_MM = 1000.0
 """Water a year that the air could take up. Typical of the middle of the United States."""
+SOIL_WEIGHT = 0.3
+"""Share of the score that depends on the soil. It never rules out a site, since a liner or better
+soil from nearby can make up for it."""
+UNKNOWN_SOIL = 0.5
+"""Counts for soil that isn't rated, in an area where other soil is."""
 DRAIN_DISTANCE_M = 100.0
 MAX_WATER_SHARE = 0.1
 """Ground this level over this share of a site is water already, flattened in the source data."""
@@ -97,6 +104,8 @@ class Pond:
     catchment_is_partial: bool = False
     """Whether more land may drain here, from beyond the terrain that was searched."""
     fills_per_year: float = 0.0
+    soil: SoilReport | None = None
+    """None if there is no soil map."""
     score: float = 0.0
     """From 0 to 100."""
 
@@ -117,6 +126,7 @@ class Site:
     cell_m: float
     drainage: Drainage
     is_water: Mask
+    soil: SoilMap | None = None
 
     @property
     def cell_m2(self) -> float:
@@ -140,11 +150,18 @@ def runoff_mm(rainfall_mm: float) -> float:
 
 
 def find_ponds(
-    elevations_m: FloatArray, allowed: Mask, cell_m: float, criteria: PondCriteria, limit: int = 10
+    elevations_m: FloatArray,
+    allowed: Mask,
+    cell_m: float,
+    criteria: PondCriteria,
+    soil: SoilMap | None = None,
+    limit: int = 10,
 ) -> list[Pond]:
     """Return the best ponds that don't overlap, best first."""
     ground = elevations_m.astype(np.float64)
-    site = Site(ground, allowed & ~np.isnan(ground), cell_m, drain(ground), find_water(ground))
+    site = Site(
+        ground, allowed & ~np.isnan(ground), cell_m, drain(ground), find_water(ground), soil
+    )
     candidates: list[Pond] = []
     for pond in (
         *find_dams(site, criteria),
@@ -163,6 +180,9 @@ def find_ponds(
         if not taken[pond.cells].any():
             taken[pond.cells] = True
             chosen.append(pond)
+    if soil is not None:
+        for pond in chosen:
+            pond.soil = soil.report(pond.cells, dam_cells(site, pond))
     return chosen
 
 
@@ -198,7 +218,35 @@ def rate(site: Site, criteria: PondCriteria, pond: Pond) -> bool:
         + 0.25 * min(1.0, pond.fills_per_year / few, many / pond.fills_per_year)
         + 0.25 * pond.share_in_depth_range
     )
+    if site.soil is not None:
+        soil = rate_soil(site, site.soil, pond)
+        pond.score = (1 - SOIL_WEIGHT) * pond.score + SOIL_WEIGHT * 100 * soil
     return True
+
+
+def rate_soil(site: Site, soil: SoilMap, pond: Pond) -> float:
+    """Return how well the soil suits a pond, from 0 to 1."""
+    holding = soil.rate_holding(pond.cells)
+    holding = UNKNOWN_SOIL if holding is None else holding
+    if not pond.dams:
+        return holding
+    dam = soil.rate_dam(dam_cells(site, pond))
+    # Leaks are harder to fix than a dam, whose soil can come from elsewhere.
+    return (2 * holding + (UNKNOWN_SOIL if dam is None else dam)) / 3
+
+
+def dam_cells(site: Site, pond: Pond) -> IntArray:
+    """Return the cells under the center lines of a pond's dams."""
+    height, width = site.ground_m.shape
+    found: list[IntArray] = [np.empty(0, dtype=np.int64)]
+    for dam in pond.dams:
+        steps = max(1, math.ceil(float(np.abs(np.diff(dam, axis=0)).max())))
+        along = np.linspace(0, len(dam) - 1, (len(dam) - 1) * steps + 1)
+        corners = np.arange(len(dam))
+        rows = np.rint(np.interp(along, corners, dam[:, 0])).astype(np.int64)
+        columns = np.rint(np.interp(along, corners, dam[:, 1])).astype(np.int64)
+        found.append(np.clip(rows, 0, height - 1) * width + np.clip(columns, 0, width - 1))
+    return np.concatenate(found)
 
 
 def is_suitable(site: Site, criteria: PondCriteria, pond: Pond) -> bool:
