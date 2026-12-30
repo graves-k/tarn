@@ -1,42 +1,35 @@
-import { ImageryLayer, OpenStreetMapImageryProvider } from "cesium";
-import { useState } from "react";
 import { Viewer } from "resium";
 
 import { DrawPath } from "./DrawPath";
 import { DrawToolbar } from "./DrawToolbar";
+import { FollowTerrain } from "./FollowTerrain";
 import { ImageOverlay } from "./ImageOverlay";
 import { useMap } from "./map-context";
 import { Marker, PathLine } from "./PathLine";
 import { Places } from "./Places";
+import { FLAT, IMAGERY, STREET_MAP, TERRAIN } from "./sources";
 import { ZoomToPath } from "./ZoomToPath";
 
-/** The 3D globe. Uses OpenStreetMap imagery, so no Cesium ion token is needed. */
+/** The 3D globe. None of the maps in its layer picker need a Cesium ion token. */
 export function Globe() {
   const { path, marker, overlay, draft, zoomTarget } = useMap();
-  // Made once, since a new layer would load all of the map again.
-  const [baseLayer] = useState(
-    () =>
-      new ImageryLayer(
-        // Cesium's types don't declare that its providers extend ImageryProvider.
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
-        new OpenStreetMapImageryProvider({
-          url: "https://tile.openstreetmap.org/",
-        }),
-      ),
-  );
 
   return (
     <section className={draft ? "globe drawing" : "globe"} aria-label="Globe">
       <Viewer
         full
-        baseLayer={baseLayer}
-        baseLayerPicker={false}
+        imageryProviderViewModels={IMAGERY}
+        terrainProviderViewModels={TERRAIN}
+        // Without this, Cesium also loads its own map, which uses an ion token.
+        selectedImageryProviderViewModel={STREET_MAP}
+        selectedTerrainProviderViewModel={FLAT}
         geocoder={false}
         animation={false}
         timeline={false}
         infoBox={false}
         selectionIndicator={false}
       >
+        <FollowTerrain />
         {/* Pages choose what to show here, through `useMap`. */}
         {overlay && <ImageOverlay overlay={overlay} />}
         <Places />

@@ -1,4 +1,4 @@
-import { Cartesian3, Color, PolygonHierarchy } from "cesium";
+import { Cartesian3, Color, HeightReference, PolygonHierarchy } from "cesium";
 import { useMemo } from "react";
 import {
   BillboardGraphics,
@@ -122,6 +122,7 @@ function PlaceShape({ place, number, isSelected, onClick }: Props) {
         <BillboardGraphics
           image={badge}
           scale={1 / BADGE_SCALE}
+          heightReference={HeightReference.CLAMP_TO_GROUND}
           // Never hidden behind the ground or other shapes.
           disableDepthTestDistance={Number.POSITIVE_INFINITY}
         />

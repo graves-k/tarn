@@ -680,7 +680,7 @@ def levee_lines(outline: FloatArray, heights_m: FloatArray) -> list[FloatArray]:
 def find_hollows(site: Site, criteria: PondCriteria) -> Iterator[Pond]:
     """Fill natural hollows to the level where they spill, and deepen them if needed."""
     filled = site.drainage.filled_m
-    hollow = np.flatnonzero(site.allowed & (filled - site.ground_m > 0.05))
+    hollow = np.flatnonzero(filled - site.ground_m > 0.05)
     # The cells of one hollow share exactly one level.
     levels, groups, counts = np.unique(
         filled.ravel()[hollow], return_inverse=True, return_counts=True
@@ -692,6 +692,9 @@ def find_hollows(site: Site, criteria: PondCriteria) -> Iterator[Pond]:
         if count < MIN_POND_CELLS or not criteria.min_area_m2 <= area <= criteria.max_area_m2:
             continue
         cells = np.sort(hollow[order[end - count : end]])
+        # Water fills the whole hollow, so it can't stop at the edge of the area.
+        if not site.allowed.ravel()[cells].all():
+            continue
         footprint = Footprint(cells, inset(site, cells))
         for depth in target_depths(criteria):
             pond = dig(site, criteria, footprint, level, depth, np.zeros(0), PondKind.HOLLOW)

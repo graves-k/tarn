@@ -21,6 +21,8 @@ export default defineConfig({
       })),
     }),
   ],
+  // The bundled libraries' licenses require their notices to be shipped with the site.
+  build: { license: { fileName: "licenses.md" } },
   server: {
     proxy: { "/api": process.env.API_URL ?? "http://127.0.0.1:8000" },
   },
