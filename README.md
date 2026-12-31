@@ -115,6 +115,7 @@ Or use the devcontainer, which has all of these and its own Docker. With VS Code
 extension, run **Dev Containers: Clone Repository in Container Volume**. On Windows, don't use
 **Reopen in Container**: Windows folders don't report file changes to containers, so `--watch` won't
 see edits. The devcontainer has its own database, and uses the same ports as an app running outside it.
+It also installs the Claude Code extension. Sign in once, and rebuilt containers stay signed in.
 
 | Command             | What it does                                            |
 | ------------------- | ------------------------------------------------------- |

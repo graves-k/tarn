@@ -1,0 +1,40 @@
+[project]
+name = "tarn-roads"
+version = "0.1.0"
+description = "Trains a model that finds roads and trails in lidar terrain"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "duckdb>=2.0.1",
+    "numpy",
+    "rasterio",
+    "requests",
+    "scikit-image>=0.26.0",
+    "scipy",
+    "shapely",
+    "tarn-stac",
+    "tarn-terrain",
+    "torch",
+]
+
+# Apart from the main workspace, so that PyTorch never ends up in the app's image.
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+
+[tool.uv.sources]
+tarn-stac = { path = "../../packages/stac", editable = true }
+tarn-terrain = { path = "../../packages/terrain", editable = true }
+torch = { index = "pytorch-cuda" }
+
+# This build also runs on machines without a GPU.
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest]
+pythonpath = ["."]
