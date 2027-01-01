@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from tarn_api import exports
 from tarn_api.database import get_pool
 from tarn_api.main import app
-from tarn_stac.mosaic import AreaTooLargeError
+from tarn_data.elevation.mosaic import AreaTooLargeError
 
 client = TestClient(app)
 app.dependency_overrides[get_pool] = lambda: None

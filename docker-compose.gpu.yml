@@ -1,0 +1,18 @@
+# Lets the worker look for roads and trails on an NVIDIA GPU. Turn it on in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml
+# This is for the devcontainer on Windows, where the driver comes from WSL. To run Docker directly on
+# Linux or Windows, replace `devices`, `volumes`, and `command` with `gpus: all`.
+
+services:
+  worker:
+    build:
+      args: { GPU: "1" }
+    devices: ["/dev/dxg"]
+    volumes: ["/usr/lib/wsl:/usr/lib/wsl:ro"]
+    # The driver's folder has a different name in each version.
+    command:
+      - sh
+      - -c
+      - >-
+        export LD_LIBRARY_PATH="/usr/lib/wsl/lib:$$(dirname /usr/lib/wsl/drivers/*/libcuda.so.1 | head -n 1)";
+        exec python -m tarn_worker

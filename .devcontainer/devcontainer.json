@@ -1,6 +1,8 @@
 {
   "name": "Tarn",
   "build": { "dockerfile": "Dockerfile" },
+  // Optional, so it still starts on machines without an NVIDIA GPU.
+  "hostRequirements": { "gpu": "optional" },
   "features": {
     // Its own Docker, so Compose can mount files from the workspace. Its images and
     // database are separate from the host's.
@@ -10,9 +12,16 @@
   "mounts": [
     "source=tarn-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/node_modules,type=volume",
     "source=tarn-web-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/apps/web/node_modules,type=volume",
-    "source=tarn-client-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/packages/api-client/node_modules,type=volume"
+    "source=tarn-client-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/packages/api-client/node_modules,type=volume",
+    // Keeps the Claude Code sign-in and history when the container is rebuilt. Every
+    // clone on this machine shares it.
+    "source=tarn-claude,target=/home/node/.claude,type=volume"
   ],
-  "containerEnv": { "UV_PROJECT_ENVIRONMENT": "/home/node/.venv" },
+  "containerEnv": {
+    "UV_PROJECT_ENVIRONMENT": "/home/node/.venv",
+    // Claude Code otherwise keeps .claude.json in the home folder, outside the volume.
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude"
+  },
   "postCreateCommand": "sudo chown node node_modules apps/web/node_modules packages/api-client/node_modules && pnpm install --frozen-lockfile && uv sync --locked",
   "forwardPorts": [5173, 8000, 5432],
   "portsAttributes": {
@@ -23,6 +32,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
+        "anthropic.claude-code",
         "charliermarsh.ruff",
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",

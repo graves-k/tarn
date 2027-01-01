@@ -19,6 +19,7 @@ export function Layout() {
             <Link to="/profile">Profile</Link>
             <Link to="/mosaic">Mosaic</Link>
             <Link to="/ponds">Ponds</Link>
+            <Link to="/roads">Roads</Link>
           </nav>
         </header>
         {/* The current page. */}

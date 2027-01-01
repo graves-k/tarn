@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from procrastinate.testing import InMemoryConnector
-from tarn_terrain.datasets import DatasetId
+from tarn_data.elevation.datasets import DatasetId
 from tarn_worker import app as worker
 
 

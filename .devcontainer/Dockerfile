@@ -7,3 +7,6 @@ RUN apt-get update && apt-get install --yes --no-install-recommends libexpat1 \
 
 # Keep in step with "packageManager" in package.json.
 RUN npm install --global pnpm@12.31.0
+
+# A new volume mounted here copies this folder's owner, so Claude Code can write to it.
+RUN install --directory --owner=node --group=node --mode=700 /home/node/.claude

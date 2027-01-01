@@ -2,19 +2,26 @@ from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-import numpy as np
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field, model_validator
-from tarn_stac.mosaic import AreaTooLargeError, AreaTooSmallError
-from tarn_stac.pond_search import PondSite, draw_terrain, read_terrain, save_search
-from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum, get_dataset
-from tarn_terrain.ponds import MAX_DAM_HEIGHT_M, PondCriteria, smallest_area_m2
-from tarn_terrain.render import COLORS, RATING_COLORS, UNRATED_COLORS
+from tarn_data.elevation.areas import draw_terrain, read_terrain
+from tarn_data.elevation.datasets import DatasetId, VerticalDatum, get_dataset
+from tarn_ponds.search import PondSite, save_search
+from tarn_ponds.siting import MAX_DAM_HEIGHT_M, PondCriteria, smallest_area_m2
+from tarn_terrain.render import RATING_COLORS, UNRATED_COLORS
 from tarn_worker.app import enqueue_search
 
 from tarn_api.database import Pool
-from tarn_api.exports import Preview, check_area, parse_area, read_file
-from tarn_api.terrain_data import PROBLEMS, Problem, explain_problems, load_in_background
+from tarn_api.exports import check_area, parse_area, read_file
+from tarn_api.terrain_data import (
+    PROBLEMS,
+    Preview,
+    Problem,
+    explain_problems,
+    load_in_background,
+    require_terrain,
+    summarize_elevations,
+)
 
 router = APIRouter()
 
@@ -100,21 +107,14 @@ def create_pond_search(request: PondSearchRequest, pool: Pool) -> PondSearch:
     """Read the terrain of an area, and start searching it for places to build a pond."""
     dataset = get_dataset(request.dataset)
     with explain_problems():
-        try:
-            terrain = read_terrain(pool, dataset, parse_area(request.wkt))
-        except AreaTooLargeError as error:
-            raise HTTPException(
-                400, "This area is too large to search in enough detail. Draw a smaller one"
-            ) from error
-        except AreaTooSmallError as error:
-            raise HTTPException(400, "This area is too small. Draw a larger one") from error
-        if terrain is None or not (terrain.inside & ~np.isnan(terrain.elevations_m)).any():
-            others = " or ".join(
-                f"{other.title} ({other.resolution_m:g} m)"
-                for other in DATASETS
-                if other.supports_pond_siting and other.id != dataset.id
-            )
-            raise HTTPException(404, f"{dataset.title} has no data in this area. Try {others}")
+        terrain = require_terrain(
+            read_terrain,
+            pool,
+            dataset,
+            parse_area(request.wkt),
+            "search",
+            lambda other: other.supports_pond_siting,
+        )
         smallest = smallest_area_m2(terrain.cell_m)
         if request.max_area_m2 < smallest:
             raise HTTPException(
@@ -123,7 +123,7 @@ def create_pond_search(request: PondSearchRequest, pool: Pool) -> PondSearch:
                 "Allow larger ponds, draw a smaller area, or use finer data",
             )
 
-        preview, (west, south, east, north) = draw_terrain(terrain)
+        preview, bounds = draw_terrain(terrain)
         criteria = PondCriteria(
             min_area_m2=request.min_area_m2,
             max_area_m2=request.max_area_m2,
@@ -141,24 +141,14 @@ def create_pond_search(request: PondSearchRequest, pool: Pool) -> PondSearch:
         enqueue_search(search_id)
         load_in_background(dataset.id, terrain.remote_item_ids)
 
-    elevations = terrain.elevations_m[terrain.inside]
     return PondSearch(
         id=search_id,
         vertical_datum=dataset.vertical_datum,
         cell_m=terrain.cell_m,
         smallest_area_m2=smallest,
-        min_elevation_m=float(np.nanmin(elevations)),
-        max_elevation_m=float(np.nanmax(elevations)),
-        coverage_percent=float((~np.isnan(elevations)).mean() * 100),
+        **summarize_elevations(terrain),
         sources=terrain.item_ids,
-        preview=Preview(
-            url=f"/api/pond-searches/{search_id}/preview.png",
-            west=west,
-            south=south,
-            east=east,
-            north=north,
-            colors=list(COLORS),
-        ),
+        preview=Preview.at(f"/api/pond-searches/{search_id}/preview.png", bounds),
     )
 
 

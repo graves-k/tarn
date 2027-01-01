@@ -5,9 +5,10 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from tarn_api import profiles, terrain_data
 from tarn_api.database import get_pool
 from tarn_api.main import app
-from tarn_stac.elevation import Elevations, SourceUnavailableError
-from tarn_stac.sampling import FloatArray
-from tarn_terrain.datasets import Dataset, DatasetId
+from tarn_data.elevation.datasets import Dataset, DatasetId
+from tarn_data.elevation.paths import Elevations
+from tarn_data.elevation.sampling import FloatArray
+from tarn_data.remote import SourceUnavailableError
 
 client = TestClient(app)
 app.dependency_overrides[get_pool] = lambda: None

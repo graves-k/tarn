@@ -7,10 +7,14 @@ import psycopg
 from procrastinate import App, PsycopgConnector, RetryStrategy
 from procrastinate.exceptions import AlreadyEnqueued, ConnectorException
 from procrastinate.jobs import Status
+from psycopg_pool import ConnectionPool
+from tarn_data.elevation.datasets import DatasetId
+from tarn_data.elevation.load import load_item
+from tarn_data.maps.map_store import MapSource, MapTile, load_tile
 from tarn_db.settings import DatabaseSettings
-from tarn_stac.load import load_item
-from tarn_stac.pond_search import run_search
-from tarn_terrain.datasets import DatasetId
+from tarn_ponds.search import run_search
+from tarn_road_planner import found_tracks
+from tarn_road_planner.plan import run_plan
 
 app = App(connector=PsycopgConnector(conninfo=DatabaseSettings().conninfo))
 
@@ -38,6 +42,25 @@ def enqueue_load(dataset_id: DatasetId, item_id: str) -> None:
         job.defer(dataset_id=dataset_id.value, item_id=item_id)
 
 
+@app.task(name="load_map_tile", retry=RetryStrategy(max_attempts=MAX_ATTEMPTS, wait=60))
+def load_map_tile(source: str, x: int, y: int) -> None:
+    """Copy part of an online map of roads or water into the database."""
+    with psycopg.connect(DatabaseSettings().conninfo) as connection:
+        load_tile(connection, MapTile(MapSource(source), x, y))
+
+
+def enqueue_map_load(tile: MapTile) -> None:
+    """Ask the worker to load part of a map, unless that is already waiting to run."""
+    # Shares the lock of the rasters, so that loads never fill every slot, but is much quicker.
+    job = load_map_tile.configure(
+        lock="load_raster",
+        queueing_lock=f"load_map_tile/{tile.source.value}/{tile.x}/{tile.y}",
+        priority=5,
+    )
+    with contextlib.suppress(AlreadyEnqueued):
+        job.defer(source=tile.source.value, x=tile.x, y=tile.y)
+
+
 @app.task(name="search_ponds")
 def search_ponds(search_id: str) -> None:
     """Find places for a pond in terrain that the API has already read."""
@@ -48,6 +71,34 @@ def search_ponds(search_id: str) -> None:
 def enqueue_search(search_id: UUID) -> None:
     """Ask the worker to run a pond search, ahead of any rasters waiting to load."""
     search_ponds.configure(priority=10).defer(search_id=str(search_id))
+
+
+@app.task(name="plan_road")
+def plan_road(plan_id: str) -> None:
+    """Plan a road over terrain that the API has already read."""
+    with psycopg.connect(DatabaseSettings().conninfo) as connection:
+        run_plan(connection, UUID(plan_id))
+
+
+def enqueue_plan(plan_id: UUID) -> None:
+    """Ask the worker to plan a road, ahead of any rasters waiting to load."""
+    # The shared lock runs one plan at a time, since each can take a gigabyte of memory.
+    plan_road.configure(lock="plan_road", priority=10).defer(plan_id=str(plan_id))
+
+
+@app.task(name="find_tracks")
+def find_tracks(area_id: str) -> None:
+    """Look for roads and trails in the lidar of an area that the API has already loaded."""
+    with ConnectionPool[psycopg.Connection](
+        DatabaseSettings().conninfo, min_size=1, max_size=2
+    ) as pool:
+        found_tracks.run_search(pool, UUID(area_id))
+
+
+def enqueue_find_tracks(area_id: UUID) -> None:
+    """Ask the worker to look for roads and trails."""
+    # Shares the lock and priority of plans, so a plan that is asked for later waits for the tracks.
+    find_tracks.configure(lock="plan_road", priority=10).defer(area_id=str(area_id))
 
 
 async def recover_jobs(suspects: set[int]) -> set[int]:

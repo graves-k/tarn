@@ -18,6 +18,22 @@ export interface Place {
   lines: readonly Path[];
 }
 
+/** A colored line on the globe, such as a part of a route. */
+export interface MapLine {
+  path: Path;
+  /** A CSS color. */
+  color: string;
+  /** In pixels. */
+  width?: number;
+}
+
+/** Small dots of one color on the globe, such as water bars along a route. */
+export interface MapDots {
+  positions: readonly Position[];
+  /** A CSS color. */
+  color: string;
+}
+
 /**
  * How pages and the globe talk to each other. Pages set what to show, and the globe draws it.
  * `MapProvider` holds the state.
@@ -26,6 +42,14 @@ export interface MapControls {
   /** The line or area outline shown on the globe. */
   path: Path | null;
   setPath: (path: Path | null) => void;
+  /** Whether to join the path's points with a line. Pages turn it off when they draw a route. */
+  isPathJoined: boolean;
+  setPathJoined: (isJoined: boolean) => void;
+  /** More lines, drawn below the path. */
+  lines: readonly MapLine[];
+  setLines: (lines: readonly MapLine[]) => void;
+  dots: MapDots | null;
+  setDots: (dots: MapDots | null) => void;
   /** Fly to a path. */
   zoomTo: (path: Path) => void;
   /** The path to fly to, for the globe. Pages use `zoomTo`. */

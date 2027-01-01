@@ -3,9 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, Field
-from tarn_stac.elevation import read_elevations
-from tarn_stac.search import parse_wkt
-from tarn_terrain.datasets import DatasetId, VerticalDatum, get_dataset
+from tarn_data.elevation.areas import parse_wkt
+from tarn_data.elevation.datasets import DatasetId, VerticalDatum, get_dataset
+from tarn_data.elevation.paths import read_elevations
 from tarn_terrain.profile import Path, ProfileStats, summarize
 
 from tarn_api.database import Pool

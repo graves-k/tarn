@@ -10,9 +10,12 @@ import {
   toPolygon,
 } from "../map/path";
 
+/** What a form can ask for. Waypoints are drawn like a line. */
+type FieldKind = ShapeKind | "waypoints";
+
 /** The words, and the WKT reader and writer, for each kind of shape. */
 const KINDS: Record<
-  ShapeKind,
+  FieldKind,
   {
     label: string;
     example: string;
@@ -31,6 +34,15 @@ const KINDS: Record<
     parse: parseLineString,
     write: toLineString,
   },
+  waypoints: {
+    label: "Waypoints",
+    example: "LINESTRING(-105.62 40.25, -105.6 40.26, -105.58 40.25)",
+    hint: "The places to visit, in order. Or paste a WKT LINESTRING, longitude first.",
+    error:
+      "Draw at least two waypoints, or paste them as a WKT LINESTRING, longitude first.",
+    parse: parseLineString,
+    write: toLineString,
+  },
   area: {
     label: "Area",
     example:
@@ -44,12 +56,12 @@ const KINDS: Record<
 };
 
 /** Whether the text is a shape of this kind. Forms check it before they send it. */
-export function isShape(kind: ShapeKind, wkt: string): boolean {
+export function isShape(kind: FieldKind, wkt: string): boolean {
   return KINDS[kind].parse(wkt) !== null;
 }
 
 interface Props {
-  kind: ShapeKind;
+  kind: FieldKind;
   wkt: string;
   onChange: (wkt: string) => void;
   /** Set after a failed submit. Replaces the hint with what is wrong. */
@@ -99,7 +111,7 @@ export function ShapeField({ kind, wkt, onChange, showError }: Props) {
   /** Let the user draw on the globe, then write the result as WKT. */
   function draw() {
     onChange(wkt); // Clears any error about the last shape.
-    startDrawing(kind, (drawn) => {
+    startDrawing(kind === "area" ? "area" : "line", (drawn) => {
       onChange(write(drawn));
       setPath(drawn);
     });

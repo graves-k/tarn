@@ -1,0 +1,20 @@
+[project]
+name = "tarn-road-planner"
+version = "0.1.0"
+description = "Plans roads, and finds tracks in lidar"
+requires-python = ">=3.13"
+dependencies = [
+    "numpy>=2.6.0",
+    "onnxruntime>=1.20",
+    "psycopg[binary,pool]>=3.3.11",
+    "rasterio>=1.5.2",
+    "scikit-image>=0.26.0",
+    "scipy>=1.18.1",
+    "shapely>=2.2.0",
+    "tarn-data",
+    "tarn-terrain",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"

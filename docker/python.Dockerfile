@@ -22,13 +22,25 @@ COPY --chown=tarn:tarn pyproject.toml uv.lock ./
 COPY --chown=tarn:tarn apps/api/pyproject.toml apps/api/
 COPY --chown=tarn:tarn apps/worker/pyproject.toml apps/worker/
 COPY --chown=tarn:tarn db/pyproject.toml db/
-COPY --chown=tarn:tarn packages/stac/pyproject.toml packages/stac/
+COPY --chown=tarn:tarn packages/data/pyproject.toml packages/data/
+COPY --chown=tarn:tarn packages/ponds/pyproject.toml packages/ponds/
+COPY --chown=tarn:tarn packages/roads/pyproject.toml packages/roads/
 COPY --chown=tarn:tarn packages/terrain/pyproject.toml packages/terrain/
 RUN uv sync --locked --no-dev --no-install-workspace
+
+# Set by docker-compose.gpu.yml. Both versions of ONNX Runtime use the same folder, so swap them.
+ARG GPU=
+RUN if [ -n "$GPU" ]; then \
+        version=$(uv pip show onnxruntime | sed -n 's/^Version: //p') \
+        && uv pip uninstall onnxruntime \
+        && uv pip install --no-cache "onnxruntime-gpu[cuda,cudnn]==$version"; \
+    fi
 
 COPY --chown=tarn:tarn apps/api apps/api
 COPY --chown=tarn:tarn apps/worker apps/worker
 COPY --chown=tarn:tarn db db
-COPY --chown=tarn:tarn packages/stac packages/stac
+COPY --chown=tarn:tarn packages/data packages/data
+COPY --chown=tarn:tarn packages/ponds packages/ponds
+COPY --chown=tarn:tarn packages/roads packages/roads
 COPY --chown=tarn:tarn packages/terrain packages/terrain
-RUN uv sync --locked --no-dev
+RUN uv sync --locked --no-dev ${GPU:+--inexact --no-install-package onnxruntime}

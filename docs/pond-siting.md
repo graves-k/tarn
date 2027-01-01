@@ -121,7 +121,7 @@ rated. This is only the holding-water rating, not the dam rating or a site's ful
 Searches use the 1 m lidar unless you choose otherwise. Where there is none, try the 2 m lidar, and
 then the 10 m data. The coverage figures come from testing about 400 random points.
 
-The 1 m files come straight from the USGS, and are found with the University of Washington's
+The 1 m files come from the USGS, and are found with the University of Washington's
 [catalog of them](https://github.com/uw-cryo/stac-3dep-1m), which is updated monthly. The other
 elevations and the soil map come from Microsoft's Planetary Computer. Some of its lidar surveys are
 in feet but labelled as meters, which Tarn corrects, and it skips 11 surveys with mistakes that it
@@ -176,11 +176,12 @@ actually built.
 
 ## Where the code is
 
-| Part                         | File                                                                                    |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| Water flow                   | [`drainage.py`](../packages/terrain/src/tarn_terrain/drainage.py)                       |
-| Finding and scoring ponds    | [`ponds.py`](../packages/terrain/src/tarn_terrain/ponds.py), with its limits at the top |
-| Rating the soil under a pond | [`soil.py`](../packages/terrain/src/tarn_terrain/soil.py)                               |
-| Reading soil data            | [`soil.py`](../packages/stac/src/tarn_stac/soil.py)                                     |
-| Reading terrain and storage  | [`pond_search.py`](../packages/stac/src/tarn_stac/pond_search.py)                       |
-| API                          | [`ponds.py`](../apps/api/src/tarn_api/ponds.py)                                         |
+| Part                         | File                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| Water flow                   | [`drainage.py`](../packages/terrain/src/tarn_terrain/drainage.py)                     |
+| Finding and scoring ponds    | [`siting.py`](../packages/ponds/src/tarn_ponds/siting.py), with its limits at the top |
+| Rating the soil under a pond | [`soil.py`](../packages/ponds/src/tarn_ponds/soil.py)                                 |
+| Reading soil data            | [`survey.py`](../packages/data/src/tarn_data/soil/survey.py)                          |
+| Reading terrain              | [`areas.py`](../packages/data/src/tarn_data/elevation/areas.py)                       |
+| Running and saving searches  | [`search.py`](../packages/ponds/src/tarn_ponds/search.py)                             |
+| API                          | [`ponds.py`](../apps/api/src/tarn_api/ponds.py)                                       |

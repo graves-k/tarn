@@ -16,8 +16,17 @@ export const datasetsQuery = queryOptions({
   staleTime: Infinity,
 });
 
+/** Return what the API answered, or throw an error with text for people. */
+export async function unwrap<T>(
+  request: Promise<{ data?: T; error?: unknown }>,
+): Promise<T> {
+  const { data, error } = await request;
+  if (!data) throw new Error(errorMessage(error));
+  return data;
+}
+
 /** Turn an API error body into text for people. */
-export function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "detail" in error) {
     const { detail } = error;
     // Errors that the API raises itself are a sentence.
