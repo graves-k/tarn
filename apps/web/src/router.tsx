@@ -9,6 +9,7 @@ import { ExportPage } from "./export/ExportPage";
 import { Layout } from "./Layout";
 import { PondPage } from "./ponds/PondPage";
 import { ProfilePage } from "./profile/ProfilePage";
+import { RoadPage } from "./roads/RoadPage";
 
 // Every page renders inside the layout, which holds the header and the globe.
 const rootRoute = createRootRoute({ component: Layout });
@@ -38,6 +39,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/ponds",
     component: PondPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/roads",
+    component: RoadPage,
   }),
 ]);
 

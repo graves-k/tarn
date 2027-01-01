@@ -34,10 +34,44 @@ Later rounds do the same with the latest model, and with more to learn from:
 uv run python -m tarn_roads.overture                         # Roads and trails from OpenStreetMap
 uv run python -m tarn_roads.forest                           # Open and closed Forest Service roads
 uv run python -m tarn_roads.evaluate_types ../../data/roads/models/round6.pt
-uv run python -m tarn_roads.figures ../../data/roads/models/round2.pt ../../data/roads/models/round6.pt
+uv run python -m tarn_roads.figures ../../data/roads/models/round2.pt ../../data/roads/models/round11-seed0.pt
 ```
 
 `forest` needs a 430 MB file: see the top of `forest.py`.
+
+Add `--no-kinds` to `train` to only learn where tracks are, as round 7 does, and `--seed` to repeat a
+run with different luck. Round 8 adds `--unbroken`, which makes gaps in tracks expensive.
+
+Round 9 learns only from places where mapped lines already lie on a visible track, which `choose.py`
+picks. It did worse than round 8 (see the paper). Pass `--good` to both steps:
+
+```sh
+uv run python -m tarn_roads.prepare ../../data/roads/models/round3.pt --good    # About an hour
+uv run python -m tarn_roads.train ../../data/roads/models/round9.pt --start ../../data/roads/models/round3.pt --minutes 28 --good --unbroken
+```
+
+Round 10 continued from round 8 with `--good --traced --unbroken`, which adds the parts traced by eye. It
+didn't beat round 8 either.
+
+Round 11 is the best so far. It adds squares with accurately surveyed Park Service trails, which `prepare`
+then labels along their whole length:
+
+```sh
+uv run python -m tarn_roads.parks                            # 42 squares, about 15 minutes
+uv run python -m tarn_roads.streams
+uv run python -m tarn_roads.overture
+uv run python -m tarn_roads.train ../../data/roads/models/round11.pt --start ../../data/roads/models/round8-seed0.pt --minutes 28 --parks --unbroken
+```
+
+It trained on round 6's labels for the older squares, and on labels from `prepare --good` with round 8 for
+the squares with surveyed trails. The model at the end of training is saved too, as `.last.pt`.
+
+To repeat the test of 0.5 m terrain, which didn't help (see the paper):
+
+```sh
+uv run --with "laspy[lazrs]" --with pyproj python -m tarn_roads.points    # Under an hour, and 0.4 GB
+uv run python -m tarn_roads.half ../../data/roads/models/round7-seed0.pt
+```
 
 Each `prepare` replaces the last round's labels. The F1 that `train` prints is against the current
 labels, so it can't be compared between rounds. Use `evaluate` for that.

@@ -32,7 +32,7 @@ LAND_TRAILS = "trailtype = 'Terra Trail'"
 """The others are canoe routes along rivers, and snow routes that leave no mark on the ground."""
 SIZE = 2048
 """Cells of 1 m along each side of a square."""
-PER_REGION = 3
+PER_REGION = {"train": 6, "validate": 3, "test": 3}
 ROAD, TRAIL = 1, 2
 WGS84 = CRS.from_epsg(4326)
 
@@ -91,7 +91,7 @@ def get_json(url: str, params: dict[str, str]) -> dict:
 
 def pick_squares(region: str) -> list[tuple[Grid, list[LineString], list[LineString]]]:
     """Choose the squares with the most trail, leaving out towns and unmapped land."""
-    _, longitude, latitude = REGIONS[region]
+    split, longitude, latitude = REGIONS[region]
     around = box(longitude - 0.06, latitude - 0.06, longitude + 0.06, latitude + 0.06)
     crs = utm_zone(around)
 
@@ -116,7 +116,7 @@ def pick_squares(region: str) -> list[tuple[Grid, list[LineString], list[LineStr
                 grid = Grid(crs, (1.0, 0.0, float(x), 0.0, -1.0, float(y)), SIZE, SIZE)
                 ranked.append((score, x, y, grid))
     ranked.sort(key=lambda entry: entry[:3], reverse=True)
-    return [(grid, roads, trails) for *_, grid in ranked[:PER_REGION]]
+    return [(grid, roads, trails) for *_, grid in ranked[: PER_REGION[split]]]
 
 
 def read_square(grid: Grid) -> np.ndarray | None:
@@ -147,40 +147,46 @@ def clip_lines(grid: Grid, lines: list[LineString]) -> list[np.ndarray]:
     return clipped
 
 
+def save_square(path: Path, grid: Grid, roads: list[LineString], trails: list[LineString]) -> bool:
+    """Download a square's terrain and save it with its lines. Return whether there is lidar."""
+    elevations = read_square(grid)
+    if elevations is None or np.isnan(elevations).mean() > 0.02:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".partial")
+    with partial.open("wb") as file:
+        lines = clip_lines(grid, roads), clip_lines(grid, trails)
+        parts = lines[0] + lines[1]
+        np.savez_compressed(
+            file,
+            elevations_m=elevations,
+            # Every line's points in one array, and how many belong to each line.
+            points=np.concatenate(parts) if parts else np.empty((0, 2)),
+            counts=[len(part) for part in parts],
+            kinds=[ROAD] * len(lines[0]) + [TRAIL] * len(lines[1]),
+            epsg=grid.crs.to_epsg(),
+            transform=grid.transform,
+        )
+    partial.rename(path)
+    return True
+
+
 def collect(region: str) -> str:
     split = REGIONS[region][0]
     kept = []
     for number, (grid, roads, trails) in enumerate(pick_squares(region)):
         path = DATA / split / f"{region}-{number}.npz"
-        if not path.exists():
-            elevations = read_square(grid)
-            if elevations is None or np.isnan(elevations).mean() > 0.02:
-                kept.append("no lidar")
-                continue
-            path.parent.mkdir(parents=True, exist_ok=True)
-            partial = path.with_suffix(".partial")
-            with partial.open("wb") as file:
-                lines = clip_lines(grid, roads), clip_lines(grid, trails)
-                parts = lines[0] + lines[1]
-                np.savez_compressed(
-                    file,
-                    elevations_m=elevations,
-                    # Every line's points in one array, and how many belong to each line.
-                    points=np.concatenate(parts),
-                    counts=[len(part) for part in parts],
-                    kinds=[ROAD] * len(lines[0]) + [TRAIL] * len(lines[1]),
-                    epsg=grid.crs.to_epsg(),
-                    transform=grid.transform,
-                )
-            partial.rename(path)
-        kept.append(path.name)
+        if path.exists() or save_square(path, grid, roads, trails):
+            kept.append(path.name)
+        else:
+            kept.append("no lidar")
     return json.dumps({region: kept})
 
 
 def main() -> None:
     failed = 0
     # Reading rasters leaves memory behind, so every region gets a new process.
-    with get_context("spawn").Pool(1, maxtasksperchild=1) as pool:
+    with get_context("spawn").Pool(2, maxtasksperchild=1) as pool:
         jobs = {region: pool.apply_async(collect, (region,)) for region in REGIONS}
         for region, job in jobs.items():
             try:

@@ -15,6 +15,7 @@ from tarn_stac.mosaic import (
     AreaTooSmallError,
     Mosaic,
     choose_overview,
+    coarsen,
     read_file,
     read_first_grid,
     start_mosaic,
@@ -114,3 +115,9 @@ def test_reads_smaller_copies_when_they_are_detailed_enough(tmp_path: Path) -> N
     assert grid is not None
     assert (grid.width, grid.height) == (SIZE // 2, SIZE // 2)
     assert grid.transform[0] == pytest.approx(PIXEL * 2)
+    assert coarsen(GRID, 1) == grid
+
+    # A stored raster has no smaller copies, so its pixels are averaged instead.
+    mosaic = start_mosaic(coarsen(GRID, 1), box(10.0101, 49.9101, 10.0899, 49.9899))
+    assert fill(mosaic, path)
+    np.testing.assert_allclose(mosaic.values_m[0, :3], [10.5, 12.5, 14.5], atol=1e-3)

@@ -22,6 +22,8 @@ REACH_M = 40
 """How far a line may move sideways."""
 CLOSE_REACH_M = 15
 """The same for lines from a source that is usually closer to the real track."""
+SURVEYED_REACH_M = 8
+"""The same for trails surveyed to within 5 m, which also leaves room for the lidar's own error."""
 SHORTEST_M = 30
 """Shorter strips are more often rough ground than tracks."""
 MAX_TURN = 3
@@ -64,6 +66,8 @@ class Aligned:
     points: Points
     is_sure: NDArray[np.bool_]
     """Whether there is a visible track at each point."""
+    moved_m: NDArray[np.float64]
+    """How far each point is from the line as it was mapped."""
 
 
 def align(
@@ -108,7 +112,8 @@ def align(
         chosen[station - 1] = came_from[station, chosen[station]]
     every = np.arange(count)
     support = ndimage.uniform_filter1d(found[every, chosen], WINDOW, mode="nearest")
-    return Aligned(places[every, chosen], support >= threshold)
+    moved_m = np.abs(offsets[chosen]).astype(np.float64)
+    return Aligned(places[every, chosen], support >= threshold, moved_m)
 
 
 def make_labels(
@@ -120,15 +125,19 @@ def make_labels(
     close_lines: Sequence[Points] = (),
     strips: Floats | None = None,
     strip_threshold: float = 0.3,
+    doubt_threshold: float | None = None,
+    furthest_m: float = np.inf,
 ) -> NDArray[np.uint8]:
     """Label every cell as ground, track, unsure, or look-alike. Training ignores unsure cells.
 
     ``streams`` marks the middles of streams, from ``find_streams``, and ``cliffs`` marks cliffs.
     ``close_lines`` are mapped lines that need less sliding. ``strips`` is ``track_likeness``, which
     sees faint tracks that a model has yet to learn: mapped lines may follow them, and the others
-    count as unsure, because calling them ground would teach the model to miss them.
+    count as unsure, because calling them ground would teach the model to miss them. So is
+    anything the model finds at least as likely as ``doubt_threshold``, and so are lines that have
+    to move more than ``furthest_m``.
     """
-    found = likeness >= threshold
+    original, found = likeness, likeness >= threshold
     lookalikes = np.zeros(likeness.shape, dtype=np.bool_)
     if streams is not None:
         lookalikes |= find_beside(found, streams, BANK_M)
@@ -156,11 +165,14 @@ def make_labels(
         if aligned is None:
             draw(unmatched, line, np.ones(len(line) - 1, dtype=np.bool_))
             continue
-        sure = aligned.is_sure[1:] & aligned.is_sure[:-1]
+        close = aligned.is_sure & (aligned.moved_m <= furthest_m)
+        sure = close[1:] & close[:-1]
         draw(track, aligned.points, sure)
         draw(unmatched, aligned.points, ~sure)
     labels = np.full(shape, GROUND, dtype=np.uint8)
     # A track that isn't mapped would be a wrong example of ground.
+    if doubt_threshold is not None:
+        found = found | keep_long(original >= doubt_threshold)
     labels[ndimage.binary_dilation(found, iterations=3) | near(faint, 3)] = UNSURE
     labels[lookalikes] = LOOKALIKE
     labels[near(mapped, 10) | near(unmatched, 15) | near(track, UNSURE_M)] = UNSURE
@@ -180,6 +192,21 @@ def label_traced(labels: NDArray[np.uint8], part: Traced) -> None:
     inside[near(track, TRACK_M)] = TRACK
     top, left = part["row"], part["column"]
     labels[top : top + size, left : left + size] = inside
+
+
+def label_surveyed(labels: NDArray[np.uint8], lines: list[Points], likeness: Floats) -> None:
+    """Make accurately surveyed trails the only tracks, along their whole length.
+
+    They only slide a little, onto the track in the terrain. Every other track becomes unsure.
+    """
+    track = np.zeros(labels.shape, dtype=np.bool_)
+    for line in lines:
+        aligned = align(line, likeness, 0, SURVEYED_REACH_M)
+        points = line if aligned is None else aligned.points
+        draw(track, points, np.ones(len(points) - 1, dtype=np.bool_))
+    labels[labels == TRACK] = UNSURE
+    labels[near(track, UNSURE_M)] = UNSURE
+    labels[near(track, TRACK_M)] = TRACK
 
 
 def keep_long(mask: Mask) -> Mask:

@@ -6,12 +6,12 @@ import type {
 import { useMutation } from "@tanstack/react-query";
 import { type SubmitEvent, useState } from "react";
 
-import { api, errorMessage } from "../api";
+import { api, unwrap } from "../api";
 import { DatasetField } from "../form/DatasetField";
 import { isShape, ShapeField } from "../form/ShapeField";
+import { NumberField } from "../form/NumberField";
 import { SubmitButton } from "../form/SubmitButton";
 import { useMap } from "../map/map-context";
-import { NumberField } from "./NumberField";
 import { PondResults } from "./PondResults";
 import { PRESETS } from "./presets";
 import { usePondSearch } from "./usePondSearch";
@@ -46,11 +46,8 @@ export function PondPage() {
   const [search, setSearch] = useState<PondSearch | null>(null);
   // Step 1: send the form, and get back an id and a preview.
   const request = useMutation({
-    mutationFn: async (body: PondSearchRequest) => {
-      const { data, error } = await api.POST("/api/pond-searches", { body });
-      if (!data) throw new Error(errorMessage(error));
-      return data;
-    },
+    mutationFn: (body: PondSearchRequest) =>
+      unwrap(api.POST("/api/pond-searches", { body })),
     onSuccess: setSearch,
     onError: () => {
       setSearch(null);

@@ -15,6 +15,7 @@ from tarn_api.database import Pool
 from tarn_api.exports import router as exports_router
 from tarn_api.ponds import router as ponds_router
 from tarn_api.profiles import router as profiles_router
+from tarn_api.roads import router as roads_router
 
 
 class Health(BaseModel):
@@ -28,6 +29,7 @@ class DatasetSummary(BaseModel):
     resolution_m: float
     vertical_datum: VerticalDatum
     supports_pond_siting: bool
+    supports_road_planning: bool
     coverage: str
 
 
@@ -54,6 +56,7 @@ app = FastAPI(title="Tarn API", lifespan=lifespan, generate_unique_id_function=o
 app.include_router(profiles_router)
 app.include_router(exports_router)
 app.include_router(ponds_router)
+app.include_router(roads_router)
 
 
 @app.get("/api/health", responses={503: {"description": "Database unavailable"}})
@@ -78,6 +81,7 @@ def list_datasets() -> list[DatasetSummary]:
             resolution_m=dataset.resolution_m,
             vertical_datum=dataset.vertical_datum,
             supports_pond_siting=dataset.supports_pond_siting,
+            supports_road_planning=dataset.supports_road_planning,
             coverage=dataset.coverage,
         )
         for dataset in DATASETS

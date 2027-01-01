@@ -37,6 +37,19 @@ def fill(elevations_m: Floats) -> Floats:
     return elevations_m[tuple(nearest)]
 
 
+def halve(cells: Floats) -> Floats:
+    """Average 0.5 m cells into 1 m cells."""
+    rows, columns = cells.shape
+    return cells.reshape(rows // 2, 2, columns // 2, 2).mean(axis=(1, 3))
+
+
+def double(cells: Floats) -> Floats:
+    """Cut 1 m cells into 0.5 m cells, smoothly and without moving anything."""
+    rows, columns = (np.arange(2 * size) / 2 - 0.25 for size in cells.shape)
+    places = np.meshgrid(rows, columns, indexing="ij")
+    return ndimage.map_coordinates(cells, places, order=1, mode="nearest").astype(np.float32)
+
+
 def track_likeness(elevations_m: Floats, keep_sunken: bool = False) -> Floats:
     """Score long, narrow strips that are flatter than the ground on both sides, from 0 to 1.
 

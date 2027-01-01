@@ -28,7 +28,7 @@ from rasterio.errors import RasterioError
 from rasterio.io import DatasetReader
 from rasterio.windows import Window
 from shapely.geometry import Polygon, mapping, shape
-from tarn_terrain.datasets import Dataset
+from tarn_terrain.datasets import Catalog, Dataset
 
 from tarn_stac.elevation import (
     GDAL_OPTIONS,
@@ -105,16 +105,17 @@ def build_mosaic(
     Stored rasters come first, then the catalog's. Within each, newer rasters win. The first
     raster sets the coordinate system and pixel grid. Others are only resampled if theirs differ.
 
-    ``cell_m`` is the largest pixel size that is detailed enough. Datasets that aren't kept in the
-    database are read at about that size, from the smaller copies inside each file.
+    ``cell_m`` is the largest pixel size that is detailed enough. The 1 m files are read at about
+    that size, or large areas would have too many pixels. Each file has smaller copies inside.
     """
-    overview = 0 if dataset.keeps_rasters else choose_overview(dataset.resolution_m, cell_m)
+    is_1m = dataset.catalog is Catalog.USGS_1M
+    overview = choose_overview(dataset.resolution_m, cell_m) if is_1m else 0
     mosaic: Mosaic | None = None
     with pool.connection() as connection:
         stored = find_rasters(connection, dataset.id, area, MAX_RASTERS + 1)
         check_count(len(stored))
         for raster in stored:
-            mosaic = mosaic or start_mosaic(raster.grid, area)
+            mosaic = mosaic or start_mosaic(coarsen(raster.grid, overview), area)
             unit = meters_per_unit(raster.item_id)
 
             def read(
@@ -158,6 +159,18 @@ def choose_overview(resolution_m: float, cell_m: float) -> int:
     if cell_m < resolution_m * 2:
         return 0
     return min(MAX_OVERVIEW, math.floor(math.log2(cell_m / resolution_m)))
+
+
+def coarsen(grid: Grid, overview: int) -> Grid:
+    """Return the grid of a raster's smaller copy, which the database doesn't keep."""
+    scale = 2**overview
+    a, b, c, d, e, f = grid.transform
+    return Grid(
+        grid.crs,
+        (a * scale, b * scale, c, d * scale, e * scale, f),
+        math.ceil(grid.width / scale),
+        math.ceil(grid.height / scale),
+    )
 
 
 def read_first_grid(hrefs: list[str], overview: int) -> Grid | None:

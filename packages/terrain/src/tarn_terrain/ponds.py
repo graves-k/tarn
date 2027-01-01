@@ -4,12 +4,17 @@ This is a first screening. It knows the shape of the ground, and its soil where 
 not who owns the water.
 """
 
+# SciPy has no type information.
+# pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
+# pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
+
 import math
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
 import numpy as np
+from scipy import ndimage
 
 from tarn_terrain.drainage import Drainage, FloatArray, IntArray, Mask, drain
 from tarn_terrain.soil import SoilMap, SoilReport
@@ -23,6 +28,9 @@ FREEBOARD_M = 0.3
 MAX_FREEBOARD_M = 0.6
 MAX_LEVEE_HEIGHT_M = 1.5
 """Holding deeper water takes less earth with a dam across a valley."""
+ROUNDING_M = 1e-6
+"""Added to height limits. Dams and levees are often built exactly at the limit, and rounding errors
+in their elevations would otherwise put some of them just over it."""
 MAX_BASIN_GRADE = 0.08
 """Steepest ground to dig a basin in."""
 MIN_POND_CELLS = 12
@@ -254,7 +262,7 @@ def is_suitable(site: Site, criteria: PondCriteria, pond: Pond) -> bool:
         criteria.min_area_m2 <= pond.area_m2 <= criteria.max_area_m2
         and pond.cells.size >= MIN_POND_CELLS
         and pond.share_in_depth_range >= criteria.min_share_in_depth_range
-        and pond.dam_height_m <= criteria.max_dam_height_m
+        and pond.dam_height_m <= criteria.max_dam_height_m + ROUNDING_M
         and pond.dam_length_m <= criteria.max_dam_length_m
         and (pond.drains or not criteria.must_drain)
         and site.allowed.ravel()[pond.cells].all()
@@ -418,7 +426,7 @@ def build_dam(
     if not site.allowed[nearest[:, 0], nearest[:, 1]].all():
         return None
     heights = np.clip(crest - sample(ground, line[:, 0], line[:, 1]), 0, None)
-    if heights.max() > criteria.max_dam_height_m + 1e-6:
+    if heights.max() > criteria.max_dam_height_m + ROUNDING_M:
         return None
 
     # Only look nearby. A pond that reaches further is long, thin, and too big.
@@ -495,14 +503,8 @@ def spills(pond: Mask, barrier: Mask, ground: FloatArray, water_level_m: float) 
 
 def sample(ground: FloatArray, rows: FloatArray, columns: FloatArray) -> FloatArray:
     """Interpolate between cell centers. Points off the terrain are NaN."""
-    height, width = ground.shape
-    inside = (rows >= 0) & (rows <= height - 1) & (columns >= 0) & (columns <= width - 1)
-    top = np.clip(rows, 0, height - 2).astype(np.int64)
-    left = np.clip(columns, 0, width - 2).astype(np.int64)
-    down, across = rows - top, columns - left
-    upper = ground[top, left] * (1 - across) + ground[top, left + 1] * across
-    lower = ground[top + 1, left] * (1 - across) + ground[top + 1, left + 1] * across
-    return np.where(inside, upper * (1 - down) + lower * down, np.nan)
+    values = ndimage.map_coordinates(ground, (rows, columns), order=1, cval=np.nan)
+    return np.asarray(values, dtype=np.float64)
 
 
 # Basins
@@ -599,7 +601,7 @@ def build_basins(site: Site, criteria: PondCriteria, footprint: Footprint) -> It
     for level in levels:
         heights = np.clip(level + FREEBOARD_M - edge, 0, None)
         heights[heights < 0.05] = 0
-        if heights.max() > MAX_LEVEE_HEIGHT_M:
+        if heights.max() > MAX_LEVEE_HEIGHT_M + ROUNDING_M:
             continue
         if np.count_nonzero(heights) * footprint.step_m > criteria.max_dam_length_m:
             continue

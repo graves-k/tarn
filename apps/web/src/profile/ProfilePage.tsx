@@ -2,7 +2,7 @@ import type { Profile, ProfileRequest } from "@tarn/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, errorMessage } from "../api";
+import { api, unwrap } from "../api";
 import { ProfileForm } from "./ProfileForm";
 import { ProfileResults } from "./ProfileResults";
 
@@ -11,11 +11,8 @@ export function ProfilePage() {
   // Kept apart from the request, so the last profile stays up while the next one loads.
   const [profile, setProfile] = useState<Profile | null>(null);
   const request = useMutation({
-    mutationFn: async (body: ProfileRequest) => {
-      const { data, error } = await api.POST("/api/profiles", { body });
-      if (!data) throw new Error(errorMessage(error));
-      return data;
-    },
+    mutationFn: (body: ProfileRequest) =>
+      unwrap(api.POST("/api/profiles", { body })),
     onSuccess: setProfile,
     onError: () => {
       setProfile(null);

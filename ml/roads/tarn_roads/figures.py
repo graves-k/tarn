@@ -15,24 +15,18 @@ from scipy import ndimage
 from tarn_roads import squares
 from tarn_roads.align import near
 from tarn_roads.evaluate import MARGIN, TOLERANCE_M, draw_all, to_center_lines
-from tarn_roads.model import UNet, predict, predict_types
+from tarn_roads.model import UNet, predict
 from tarn_roads.terrain import Floats, fill, find_cliffs, to_channels
 from tarn_roads.train import load
-from tarn_roads.types import vote_by_track
 
 IMAGES = Path(__file__).parents[1] / "docs" / "images"
 SCALE = 2
 WHITE, BLACK = (255, 255, 255), (0, 0, 0)
 FOUND, WRONG, MISSED, UNCLEAR = (0, 114, 178), (213, 94, 0), (240, 228, 66), (150, 150, 150)
-KINDS = ((230, 159, 0), (204, 121, 167), (0, 158, 115))
 """Colors that stay distinct with color blindness."""
 TRACED = {
     "works": [("lincoln-mt-2", 811, 481), ("plumas-ca-2", 633, 1628), ("bankhead-al-0", 991, 909)],
-    "fails": [
-        ("bankhead-al-1", 1403, 422),
-        ("bankhead-al-1", 1490, 1628),
-        ("lincoln-mt-1", 475, 545),
-    ],
+    "fails": [("bankhead-al-2", 67, 259), ("lincoln-mt-1", 475, 545), ("plumas-ca-2", 100, 192)],
 }
 SIZE = 400
 CLIFFS = ("bankhead-al-0", "bankhead-al-2")
@@ -73,13 +67,9 @@ def read_window(name: str, row: int, column: int) -> tuple[Floats, tuple[slice, 
 
 
 def draw_traced(model: UNet, name: str, row: int, column: int) -> list[Picture]:
-    """Return the bare terrain, the finds against the traced tracks, and the kinds."""
+    """Return the bare terrain, and the finds against the traced tracks."""
     ground, inner = read_window(name, row, column)
-    channels = to_channels(ground)
-    likely = predict(model, channels)
-    lines = to_center_lines(likely, 0.5)
-    kinds = vote_by_track(predict_types(model, channels), lines).argmax(axis=0)[inner]
-    found = lines[inner]
+    found = to_center_lines(predict(model, to_channels(ground)), 0.5)[inner]
     part = next(
         p
         for p in squares.read_traced("validate")
@@ -89,15 +79,13 @@ def draw_traced(model: UNet, name: str, row: int, column: int) -> list[Picture]:
     plain = np.asarray(
         Image.fromarray(shade(ground)[inner]).resize((SIZE * SCALE,) * 2, Image.Resampling.BICUBIC)
     )
-    judged, typed = plain.copy(), plain.copy()
+    judged = plain.copy()
     real = near(traced, TOLERANCE_M)
     paint(judged, traced & ~near(found, TOLERANCE_M), MISSED)
     paint(judged, found & ~real & near(unsure, TOLERANCE_M), UNCLEAR)
     paint(judged, found & ~real & ~near(unsure, TOLERANCE_M), WRONG)
     paint(judged, found & real, FOUND)
-    for kind, color in enumerate(KINDS):
-        paint(typed, found & (kinds == kind), color)
-    return [plain, judged, typed]
+    return [plain, judged]
 
 
 def draw_cliffs(models: list[UNet], name: str) -> list[Picture]:
@@ -149,10 +137,9 @@ def save(
 def main() -> None:
     before, after = (load(path) for path in sys.argv[1:3])
     key = [("found", FOUND), ("missed", MISSED), ("not a track", WRONG), ("can't tell", UNCLEAR)]
-    kinds = list(zip(("main road", "logging road", "trail"), KINDS, strict=True))
     for name, windows in TRACED.items():
         rows = [draw_traced(after, *window) for window in windows]
-        save(name, rows, ["Terrain, 400 m across", "Finds", "Kinds"], key + kinds)
+        save(name, rows, ["Terrain, 400 m across", "Finds"], key)
     rows = [draw_cliffs([before, after], name) for name in CLIFFS]
     titles = ["Terrain, 400 m across", "Earlier model", "Latest model"]
     save("cliffs", rows, titles, [("called a track", WRONG)])

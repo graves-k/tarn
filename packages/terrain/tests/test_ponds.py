@@ -2,8 +2,17 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from tarn_terrain.drainage import FloatArray
-from tarn_terrain.ponds import Pond, PondCriteria, PondKind, find_ponds, runoff_mm
+from tarn_terrain.drainage import FloatArray, drain
+from tarn_terrain.ponds import (
+    Pond,
+    PondCriteria,
+    PondKind,
+    Site,
+    build_basins,
+    find_ponds,
+    runoff_mm,
+    square,
+)
 from tarn_terrain.soil import Rating, SoilMap, SoilUnit
 
 CELL = 2.0
@@ -45,6 +54,20 @@ def test_dams_a_valley() -> None:
     assert best.volume_m3 < (depth / 0.1) * depth * (depth / 0.02) / 3 * 1.3
     assert best.volume_m3 > (depth / 0.1) * depth * (depth / 0.02) / 3 * 0.6
     assert [pond.score for pond in ponds] == sorted((pond.score for pond in ponds), reverse=True)
+
+
+def test_levees_can_be_as_high_as_the_limit() -> None:
+    criteria = replace(DEEP, min_depth_m=0.3, max_depth_m=1.5, max_dam_length_m=300)
+    slope = np.arange(60)[:, None] * CELL * 0.02 + np.zeros((60, 60))
+    allowed = np.ones(slope.shape, dtype=np.bool_)
+    drainage = drain(slope)
+    # Rounding gets coarser above 256 m, which once put levees just over the limit.
+    for base in np.linspace(253.5, 255.5, 50):
+        site = Site(slope + base, allowed, CELL, drainage, ~allowed, None)
+        footprint = square(site, 30, 30, 40, 0)
+        assert footprint is not None
+        heights = [pond.dam_height_m for pond in build_basins(site, criteria, footprint)]
+        assert max(heights) == pytest.approx(1.5)
 
 
 def test_ponds_do_not_overlap_and_stay_in_the_area() -> None:

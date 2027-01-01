@@ -2,7 +2,7 @@ import type { DatasetId, Export, ExportRequest } from "@tarn/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { type SubmitEvent, useState } from "react";
 
-import { api, errorMessage } from "../api";
+import { api, unwrap } from "../api";
 import { DatasetField } from "../form/DatasetField";
 import { isShape, ShapeField } from "../form/ShapeField";
 import { SubmitButton } from "../form/SubmitButton";
@@ -24,11 +24,8 @@ export function ExportPage() {
   const [result, setResult] = useState<Export | null>(null);
   // The API makes the whole file before it answers, so there is nothing to poll.
   const request = useMutation({
-    mutationFn: async (body: ExportRequest) => {
-      const { data, error } = await api.POST("/api/exports", { body });
-      if (!data) throw new Error(errorMessage(error));
-      return data;
-    },
+    mutationFn: (body: ExportRequest) =>
+      unwrap(api.POST("/api/exports", { body })),
     onSuccess: setResult,
     onError: () => {
       setResult(null);

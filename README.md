@@ -6,9 +6,9 @@
 > Old Norse _tjǫrn_, a small lake or pond.
 
 A tarn is what happens when the shape of the land is just right for holding water. This project
-studies the shape of the land, and looks for places where a pond could go.
+studies the shape of the land, and looks for places where a pond or a road could go.
 
-Terrain tools on a 3D globe. It does three things:
+Terrain tools on a 3D globe. It does four things:
 
 1. **Profiles:** draw a path or paste WKT, and see its elevations and statistics.
 2. **Exports:** draw an area or paste WKT, preview its terrain, and download it as a GeoTIFF.
@@ -17,10 +17,24 @@ Terrain tools on a 3D globe. It does three things:
    include how well the soil holds water and packs into a dam, from USDA soil maps. The map can also
    show how well the soil holds water, as a heatmap. This is a first screening. It doesn't check property lines or water rights.
    [How pond siting works](docs/pond-siting.md) explains the algorithm, data, and limits.
+4. **Road planning:** in the United States, load an area, mark the places a road or trail should
+   visit, and see the route that takes the least work to build.
+   - **Fills gaps in the maps:** [an AI model](#the-road-model) looks in lidar for roads and trails
+     that no map shows. You can turn it off.
+   - **Builds less:** the route follows existing roads and trails where it can, and keeps to the
+     width, grade, hillside, and turns you set for a truck or an ATV.
+   - **Says how to build it:** each section has its length, grade, earthwork, and advice. The plan
+     also lists water crossings, and where steep parts need [water bars](docs/water-bars.md) to keep
+     rain from washing them out.
+
+   This is a first plan too: walk the route before you build.
+   [How road planning works](docs/road-planning.md) explains the algorithm, data, and limits.
 
 ## Screenshots
 
 ![Drawing an area in Kansas, finding ponds with the General settings, then with Shallow and drainable, and viewing a site and its soil map](screenshots/pond-search.gif)
+
+![Drawing an area in the Ozarks, showing satellite images, finding unmapped roads and trails with AI, planning an ATV route along them, and viewing its water bars](screenshots/road-plan.gif)
 
 | Screenshot                                                                                            | What it shows                                                                                                            |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -29,6 +43,28 @@ Terrain tools on a 3D globe. It does three things:
 | <img src="screenshots/pond-sites.png" alt="Ten numbered pond sites on terrain in Kansas" width="600"> | **Pond sites:** the 10 best places for a pond in an area of Kansas, scored and compared.                                 |
 | <img src="screenshots/pond-dam.png" alt="A pond outlined in yellow behind a red dam" width="600">     | **One site up close:** the pond's outline, its dam in red, and details such as depth, earthwork, water supply, and soil. |
 | <img src="screenshots/pond-soil.png" alt="Green heatmap of soil under the pond sites" width="600">    | **Soil heatmap:** how well the soil holds water across the same area. Lighter green is better.                           |
+
+## The road model
+
+**A small neural network that finds roads and trails under dense forest, trained for this project.**
+It reads public 1 m lidar, which reaches the ground between the leaves, and looks for the narrow,
+flattened strips that roads and trails leave there.
+
+<img src="ml/roads/docs/images/works.jpg" alt="Three forest areas: the bare terrain on the left, and the roads and trails the model found on the right" width="450">
+
+_Three areas where the model does well. Blue: found. Yellow: missed._
+
+**Why it exists:** forest hides many logging roads and footpaths from aerial photos, and many are on
+no map. The ones that are mapped can be drawn 40 m from the real track. Reusing a track usually takes
+less work than building a new one, so the road planner needs to know where they are.
+
+**How well it works:** in test regions it never trained on, it found 86% of the tracks an AI model had
+traced from the same terrain, and 79% of its finds were real. On land traced by someone who knows it, it found 59%. It often misses
+faint footpaths, so treat its finds as places worth a look, and check them on the ground.
+
+**[Read the full write-up: Finding roads and trails under dense forest cover](ml/roads/docs/model.md)**
+covers the data, method, results, and where it fails. To train it, see
+[`ml/roads`](ml/roads/README.md).
 
 ## Quickstart
 
@@ -67,8 +103,12 @@ Database migrations run at startup, and code changes reach the running container
 Add `--volumes` to `docker compose down` to also delete the database.
 
 To start a page with a path or area filled in, copy `.env.example` to `.env`, set
-`VITE_DEFAULT_PROFILE_PATH`, `VITE_DEFAULT_MOSAIC_AREA`, or `VITE_DEFAULT_POND_AREA`, and start the
-app again.
+`VITE_DEFAULT_PROFILE_PATH`, `VITE_DEFAULT_MOSAIC_AREA`, `VITE_DEFAULT_POND_AREA`,
+`VITE_DEFAULT_ROAD_AREA`, or `VITE_DEFAULT_ROAD_WAYPOINTS`, and start the app again.
+
+To find unmapped trails on an NVIDIA GPU, set `COMPOSE_FILE` in `.env` as `.env.example` shows. This is for the
+devcontainer on Windows: [`docker-compose.gpu.yml`](docker-compose.gpu.yml) says what to change elsewhere. The
+worker's image grows to about 6 GB, and it uses the CPU if the GPU is full.
 
 Search Planetary Computer for terrain data that intersects a point, line, or area, given as
 [WKT](https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry) with longitude first:
@@ -77,13 +117,14 @@ Search Planetary Computer for terrain data that intersects a point, line, or are
 docker compose run --rm --build cli search nasadem --wkt "POLYGON((-105.3 39.9, -105.2 39.9, -105.2 40, -105.3 40, -105.3 39.9))"
 ```
 
-The first profile or export in an area reads from Planetary Computer, and a background job then loads the files it
-used into the database. Later ones there read from the database. The 1 m lidar files are too big for
-that, so they are always read from the USGS. A NASADEM or 2 m lidar file takes up
-roughly 5 to 65 MB, and a 3DEP seamless file about 450 MB. To delete them all:
+The first time you use an area, Tarn reads its terrain from Planetary Computer or the USGS, and a background job then
+loads the whole files it used into the database. After that, the area is read from there. A NASADEM or
+2 m lidar file takes up roughly 5 to 65 MB, a 1 m lidar file about 400 MB for 10 × 10 km, and a 3DEP seamless
+file about 450 MB. A long profile can load up to 20 files. Maps of roads and water
+are stored too, downloaded again after 30 days, and take up a few MB per 10 × 10 km. To delete them all:
 
 ```sh
-docker compose exec db psql -U tarn -c "TRUNCATE rasters CASCADE"
+docker compose exec db psql -U tarn -c "TRUNCATE rasters, map_tiles CASCADE"
 ```
 
 ## Layout
@@ -96,6 +137,7 @@ docker compose exec db psql -U tarn -c "TRUNCATE rasters CASCADE"
 | `packages/terrain`    | Terrain types and algorithms                         |
 | `packages/stac`       | STAC search and the `tarn` command line tool         |
 | `packages/api-client` | TypeScript client generated from the API             |
+| `ml/roads`            | Training for the AI model that finds roads           |
 | `db`                  | Database settings and Flyway migrations              |
 | `docker`              | Dockerfiles                                          |
 
@@ -135,6 +177,10 @@ run `pnpm db:migrate`. Don't edit a migration that has already run: Flyway will 
   [NASADEM](https://planetarycomputer.microsoft.com/dataset/nasadem) from NASA for most of the world.
 - **Soil:** [gNATSGO](https://planetarycomputer.microsoft.com/dataset/gnatsgo-rasters) maps and
   [Soil Data Access](https://sdmdataaccess.sc.egov.usda.gov/) ratings, from the USDA.
+- **Roads and trails:** [Overture Maps Foundation](https://overturemaps.org) and
+  © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the
+  [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), and the USGS National Map.
+- **Railways and water:** [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map).
 - **Street map:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - **Satellite, US:** [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map)
   and the USDA.

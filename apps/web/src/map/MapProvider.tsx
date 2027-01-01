@@ -3,6 +3,8 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
   MapContext,
   type MapControls,
+  type MapDots,
+  type MapLine,
   type Overlay,
   type Place,
 } from "./map-context";
@@ -16,6 +18,9 @@ import { close, type Path, type Position, type ShapeKind } from "./path";
  */
 export function MapProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState<Path | null>(null);
+  const [isPathJoined, setPathJoined] = useState(true);
+  const [lines, setLines] = useState<readonly MapLine[]>([]);
+  const [dots, setDots] = useState<MapDots | null>(null);
   const [zoomTarget, setZoomTarget] = useState<Path | null>(null);
   const [marker, setMarker] = useState<Position | null>(null);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
@@ -58,6 +63,12 @@ export function MapProvider({ children }: { children: ReactNode }) {
     () => ({
       path,
       setPath,
+      isPathJoined,
+      setPathJoined,
+      lines,
+      setLines,
+      dots,
+      setDots,
       zoomTo,
       zoomTarget,
       marker,
@@ -78,6 +89,9 @@ export function MapProvider({ children }: { children: ReactNode }) {
     }),
     [
       path,
+      isPathJoined,
+      lines,
+      dots,
       zoomTo,
       zoomTarget,
       marker,

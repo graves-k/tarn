@@ -9,10 +9,15 @@ from tarn_stac.export import to_geotiff, to_preview
 from tarn_stac.mosaic import MAX_PIXELS, AreaTooLargeError, AreaTooSmallError, build_mosaic
 from tarn_stac.search import parse_wkt
 from tarn_terrain.datasets import DatasetId, VerticalDatum, get_dataset
-from tarn_terrain.render import COLORS
 
 from tarn_api.database import Pool
-from tarn_api.terrain_data import PROBLEMS, Problem, explain_problems, load_in_background
+from tarn_api.terrain_data import (
+    PROBLEMS,
+    Preview,
+    Problem,
+    explain_problems,
+    load_in_background,
+)
 
 router = APIRouter()
 
@@ -33,16 +38,6 @@ class ExportRequest(BaseModel):
     wkt: Annotated[str, Field(max_length=200_000), AfterValidator(check_area)]
     """A POLYGON in WGS 84 degrees, longitude first."""
     dataset: DatasetId
-
-
-class Preview(BaseModel):
-    url: str
-    west: float
-    south: float
-    east: float
-    north: float
-    colors: list[str]
-    """The colors from the lowest to the highest elevation, evenly spaced."""
 
 
 class Export(BaseModel):
@@ -88,7 +83,7 @@ def create_export(request: ExportRequest, pool: Pool) -> Export:
             raise HTTPException(404, f"{dataset.title} has no data in this area")
 
         tiff = to_geotiff(mosaic, dataset)
-        preview, (west, south, east, north) = to_preview(mosaic)
+        preview, bounds = to_preview(mosaic)
         with pool.connection() as connection:
             connection.execute("DELETE FROM exports WHERE created_at < now() - interval '1 day'")
             row = connection.execute(
@@ -110,14 +105,7 @@ def create_export(request: ExportRequest, pool: Pool) -> Export:
         sources=mosaic.item_ids,
         tiff_url=f"{url}/terrain.tif",
         tiff_bytes=len(tiff),
-        preview=Preview(
-            url=f"{url}/preview.png",
-            west=west,
-            south=south,
-            east=east,
-            north=north,
-            colors=list(COLORS),
-        ),
+        preview=Preview.at(f"{url}/preview.png", bounds),
     )
 
 

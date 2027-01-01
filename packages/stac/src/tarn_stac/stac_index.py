@@ -19,6 +19,7 @@ from typing import Any
 
 import numpy as np
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import requests
 import shapely
@@ -64,6 +65,10 @@ class Index:
         rows.sort(key=self.acquired.__getitem__, reverse=True)
         return [self.item(row) for row in rows[:limit]]
 
+    def get(self, item_id: str) -> Item | None:
+        row = pc.index(self.ids, item_id).as_py()
+        return None if row < 0 else self.item(row)
+
     def id_of(self, row: int) -> str:
         return str(self.ids[row])
 
@@ -108,6 +113,10 @@ CACHE = IndexCache()
 
 def search_index(area: BaseGeometry, limit: int) -> list[Item]:
     return CACHE.get().search(area, limit)
+
+
+def find_in_index(item_id: str) -> Item | None:
+    return CACHE.get().get(item_id)
 
 
 def read_index(url: str) -> Index:

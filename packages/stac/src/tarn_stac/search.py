@@ -11,7 +11,7 @@ from shapely.geometry import mapping
 from shapely.geometry.base import BaseGeometry
 from tarn_terrain.datasets import Catalog, DatasetId, get_dataset
 
-from tarn_stac.stac_index import search_index
+from tarn_stac.stac_index import find_in_index, search_index
 from tarn_stac.surveys import is_usable
 
 CATALOG_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
@@ -56,10 +56,13 @@ def search_items(dataset_id: DatasetId, area: BaseGeometry, limit: int) -> list[
 
 
 def get_item(dataset_id: DatasetId, item_id: str) -> Item:
-    """Return one Planetary Computer item by id, with freshly signed asset URLs."""
-    client = Client.open(CATALOG_URL, modifier=planetary_computer.sign_inplace)
-    search = client.search(collections=[dataset_id.value], ids=[item_id])
-    item = next(search.items(), None)
+    """Return one item by id, with freshly signed asset URLs."""
+    if get_dataset(dataset_id).catalog == Catalog.USGS_1M:
+        item = find_in_index(item_id)
+    else:
+        client = Client.open(CATALOG_URL, modifier=planetary_computer.sign_inplace)
+        search = client.search(collections=[dataset_id.value], ids=[item_id])
+        item = next(search.items(), None)
     if item is None:
         raise LookupError(f"{dataset_id.value} has no item {item_id}")
     return item

@@ -129,13 +129,21 @@ def read_terrain(pool: ConnectionPool, dataset: Dataset, area: Polygon) -> Terra
     outline = project(area, CRS.from_epsg(4326), crs)
     around = outline.buffer(MARGIN_M)
     assert isinstance(around, Polygon)
-    west, south, east, north = around.bounds
     if not np.isfinite(around.bounds).all():
         raise AreaTooLargeError(math.inf)
+    west, south, east, north = around.bounds
     cell = max(dataset.resolution_m, math.sqrt((east - west) * (north - south) / MAX_CELLS))
     if cell > MAX_CELL_M:
         raise AreaTooLargeError((east - west) * (north - south) / dataset.resolution_m**2)
 
+    return read_cells(pool, dataset, crs, around, outline, cell)
+
+
+def read_cells(
+    pool: ConnectionPool, dataset: Dataset, crs: CRS, around: Polygon, outline: Polygon, cell: float
+) -> Terrain | None:
+    """Read square cells over ``around``, and mark those in ``outline``. Both are in ``crs``."""
+    west, south, east, north = around.bounds
     mosaic = build_mosaic(pool, dataset, project(around, crs, CRS.from_epsg(4326)), cell)
     if mosaic is None or not mosaic.item_ids:
         return None

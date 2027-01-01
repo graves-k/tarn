@@ -168,6 +168,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/road-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Road Area
+         * @description Read the terrain, roads, trails, and water of an area, to plan roads in it.
+         */
+        post: operations["create_road_area"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/road-areas/{area_id}/preview.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Road Area Preview
+         * @description Get a picture of an area's terrain, to lay over a map.
+         */
+        get: operations["get_road_area_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/road-areas/{area_id}/found-tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Found Tracks
+         * @description Get the roads and trails of an area, once their status is ``done``.
+         */
+        get: operations["get_found_tracks"];
+        put?: never;
+        /**
+         * Find Road Tracks
+         * @description Start looking for roads and trails in an area's lidar, unless that has been done.
+         */
+        post: operations["find_road_tracks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/road-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Road Plan
+         * @description Start planning a road through some waypoints in an area.
+         */
+        post: operations["create_road_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/road-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Road Plan
+         * @description Get the road, once its status is ``done``.
+         */
+        get: operations["get_road_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -213,6 +317,12 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Build
+         * @description How to shape new road.
+         * @enum {string}
+         */
+        Build: "level" | "cut_and_fill" | "full_bench";
+        /**
          * DatasetId
          * @description Dataset ids. Values match the Planetary Computer collection ids, for data that is there.
          * @enum {string}
@@ -228,8 +338,19 @@ export interface components {
             vertical_datum: components["schemas"]["VerticalDatum"];
             /** Supports Pond Siting */
             supports_pond_siting: boolean;
+            /** Supports Road Planning */
+            supports_road_planning: boolean;
             /** Coverage */
             coverage: string;
+        };
+        /**
+         * ExistingTrack
+         * @description A road or trail that is already there.
+         */
+        ExistingTrack: {
+            kind: components["schemas"]["TrackKind"];
+            /** Points */
+            points: components["schemas"]["Point"][];
         };
         /** Export */
         Export: {
@@ -261,6 +382,27 @@ export interface components {
             wkt: string;
             dataset: components["schemas"]["DatasetId"];
         };
+        /**
+         * FoundTracks
+         * @description Roads and trails in an area, after a model looked for them in 1 m lidar.
+         */
+        FoundTracks: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "searching" | "done" | "no_lidar" | "failed";
+            /** Tracks */
+            tracks: components["schemas"]["ExistingTrack"][];
+            /** Found M */
+            found_m: number;
+            /** Moved Lines */
+            moved_lines: number;
+            /** Furthest Move M */
+            furthest_move_m: number;
+            /** Lidar Percent */
+            lidar_percent: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -276,6 +418,11 @@ export interface components {
             /** Postgis Raster Version */
             postgis_raster_version: string;
         };
+        /**
+         * Limit
+         * @enum {string}
+         */
+        Limit: "grade" | "side_slope" | "turn_radius";
         /** Point */
         Point: {
             /** Longitude */
@@ -522,6 +669,221 @@ export interface components {
             coverage_percent: number;
         };
         /**
+         * Relief
+         * @description What would make a road possible.
+         */
+        Relief: {
+            /** Limits */
+            limits: components["schemas"]["Limit"][];
+            /** Is Together */
+            is_together: boolean;
+            /** Is Barrier */
+            is_barrier: boolean;
+        };
+        /**
+         * RoadAreaDetails
+         * @description Land to plan roads on. It is kept until a day after its last plan.
+         */
+        RoadAreaDetails: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            vertical_datum: components["schemas"]["VerticalDatum"];
+            /** Min Elevation M */
+            min_elevation_m: number;
+            /** Max Elevation M */
+            max_elevation_m: number;
+            /** Coverage Percent */
+            coverage_percent: number;
+            /** Sources */
+            sources: string[];
+            preview: components["schemas"]["Preview"];
+            /** Tracks */
+            tracks: components["schemas"]["ExistingTrack"][];
+            /** Used Overture */
+            used_overture: boolean;
+        };
+        /** RoadAreaRequest */
+        RoadAreaRequest: {
+            /** Wkt */
+            wkt: string;
+            dataset: components["schemas"]["DatasetId"];
+        };
+        /**
+         * RoadCrossing
+         * @description Water that new or widened road goes over.
+         */
+        RoadCrossing: {
+            /** Distance M */
+            distance_m: number;
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+            /** Is Mapped */
+            is_mapped: boolean;
+            /** Catchment M2 */
+            catchment_m2: number;
+            /** Catchment Is Partial */
+            catchment_is_partial: boolean;
+        };
+        /** RoadPlanRequest */
+        RoadPlanRequest: {
+            /**
+             * Area Id
+             * Format: uuid
+             */
+            area_id: string;
+            /** Wkt */
+            wkt: string;
+            /**
+             * Width M
+             * @default 4
+             */
+            width_m: number;
+            /**
+             * Max Grade Percent
+             * @default 12
+             */
+            max_grade_percent: number;
+            /**
+             * Max Side Slope Percent
+             * @default 60
+             */
+            max_side_slope_percent: number;
+            /**
+             * Min Turn Radius M
+             * @default 12
+             */
+            min_turn_radius_m: number;
+            /**
+             * Max Detour
+             * @default 10
+             */
+            max_detour: number;
+            /**
+             * Tracks
+             * @default []
+             */
+            tracks: string[];
+            /**
+             * Use Found Tracks
+             * @default true
+             */
+            use_found_tracks: boolean;
+        };
+        /** RoadPlanResults */
+        RoadPlanResults: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planning" | "done" | "failed";
+            route: components["schemas"]["RoadRoute"] | null;
+            problem: components["schemas"]["RoadProblem"] | null;
+        };
+        /**
+         * RoadPlanStart
+         * @description A plan that has started. Ask for its results until they are ready.
+         */
+        RoadPlanStart: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** RoadPoint */
+        RoadPoint: {
+            /** Distance M */
+            distance_m: number;
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+            /** Elevation M */
+            elevation_m: number | null;
+        };
+        /**
+         * RoadProblem
+         * @description Why there is no road.
+         */
+        RoadProblem: {
+            kind: components["schemas"]["RoadProblemKind"];
+            /** Waypoint */
+            waypoint?: number | null;
+            relief?: components["schemas"]["Relief"] | null;
+        };
+        /**
+         * RoadProblemKind
+         * @enum {string}
+         */
+        RoadProblemKind: "no_route" | "blocked_waypoint" | "same_place" | "failed";
+        /** RoadRoute */
+        RoadRoute: {
+            /** Length M */
+            length_m: number;
+            /** New M */
+            new_m: number;
+            /** Widened M */
+            widened_m: number;
+            /** Existing M */
+            existing_m: number;
+            /** Cut M3 */
+            cut_m3: number;
+            /** Fill M3 */
+            fill_m3: number;
+            /** Max New Grade */
+            max_new_grade: number;
+            /** Points */
+            points: components["schemas"]["RoadPoint"][];
+            /** Sections */
+            sections: components["schemas"]["RoadSection"][];
+            /** Steep Stretches */
+            steep_stretches: components["schemas"]["SteepStretch"][];
+            /** Crossings */
+            crossings: components["schemas"]["RoadCrossing"][];
+            /** Switchbacks */
+            switchbacks: components["schemas"]["RoadPoint"][];
+            /** Cell M */
+            cell_m: number;
+        };
+        /**
+         * RoadSection
+         * @description A stretch of the road that is built in one way.
+         */
+        RoadSection: {
+            kind: components["schemas"]["SectionKind"];
+            build: components["schemas"]["Build"] | null;
+            /** Start M */
+            start_m: number;
+            /** Length M */
+            length_m: number;
+            /** Mean Grade */
+            mean_grade: number;
+            /** Max Grade */
+            max_grade: number;
+            /** Side Slope */
+            side_slope: number;
+            /** Cut M3 */
+            cut_m3: number;
+            /** Fill M3 */
+            fill_m3: number;
+            /** Deepest Cut M */
+            deepest_cut_m: number;
+            /** Highest Fill M */
+            highest_fill_m: number;
+            /** Drain Spacing M */
+            drain_spacing_m: number | null;
+        };
+        /**
+         * SectionKind
+         * @enum {string}
+         */
+        SectionKind: "road" | "track" | "trail" | "found" | "new" | "repeat";
+        /**
          * SoilOverlay
          * @description A picture of how well the soil holds water, with the same bounds as the search's preview.
          */
@@ -540,6 +902,29 @@ export interface components {
             /** Limits */
             limits: string[];
         };
+        /**
+         * SteepStretch
+         * @description Unpaved road that is steep enough to wash out without water bars.
+         */
+        SteepStretch: {
+            /** Start M */
+            start_m: number;
+            /** Length M */
+            length_m: number;
+            /** Max Grade */
+            max_grade: number;
+            /** Top M */
+            top_m: number;
+            /** Spacing M */
+            spacing_m: number;
+            /** Firm Spacing M */
+            firm_spacing_m: number;
+        };
+        /**
+         * TrackKind
+         * @enum {string}
+         */
+        TrackKind: "road" | "track" | "trail" | "found";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -956,6 +1341,286 @@ export interface operations {
                 };
             };
             /** @description The search has no soil map, or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_road_area: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadAreaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadAreaDetails"];
+                };
+            };
+            /** @description The request needs too much data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dataset has no data there */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The terrain data source is unavailable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Database unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_road_area_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description The area or plan doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_found_tracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundTracks"];
+                };
+            };
+            /** @description The area or plan doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_road_tracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundTracks"];
+                };
+            };
+            /** @description The area or plan doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_road_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadPlanStart"];
+                };
+            };
+            /** @description A waypoint is outside the area */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The area or plan doesn't exist or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_road_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadPlanResults"];
+                };
+            };
+            /** @description The area or plan doesn't exist or has expired */
             404: {
                 headers: {
                     [name: string]: unknown;

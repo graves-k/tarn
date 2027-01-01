@@ -39,11 +39,11 @@ class Dataset:
     """Name of the STAC asset that holds the elevation raster."""
     supports_pond_siting: bool
     """Whether the data is detailed enough to resolve a pond."""
+    supports_road_planning: bool
+    """Whether it is detailed enough, and in the United States, where there are maps of roads."""
     coverage: str
     """Where the data exists, for people to read."""
     catalog: Catalog = Catalog.PLANETARY_COMPUTER
-    keeps_rasters: bool = True
-    """Whether to copy the files that are used into the database. Not worth it for huge ones."""
     catalog_gsd: int | None = None
     """The ``gsd`` to filter by, for collections that mix resolutions."""
 
@@ -56,9 +56,9 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.NAVD88,
         asset_key="elevation",
         supports_pond_siting=True,
+        supports_road_planning=True,
         coverage="Most of the United States",
         catalog=Catalog.USGS_1M,
-        keeps_rasters=False,
     ),
     Dataset(
         id=DatasetId.LIDAR_DTM,
@@ -67,6 +67,7 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.NAVD88,
         asset_key="data",
         supports_pond_siting=True,
+        supports_road_planning=True,
         coverage="Parts of the United States",
     ),
     Dataset(
@@ -76,6 +77,7 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.NAVD88,
         asset_key="data",
         supports_pond_siting=True,
+        supports_road_planning=True,
         coverage="United States",
         catalog_gsd=10,
     ),
@@ -86,6 +88,7 @@ DATASETS: tuple[Dataset, ...] = (
         vertical_datum=VerticalDatum.EGM96,
         asset_key="elevation",
         supports_pond_siting=False,
+        supports_road_planning=False,
         coverage="Land between 60°N and 56°S",
     ),
 )

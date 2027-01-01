@@ -46,6 +46,14 @@ def test_finds_the_newest_first() -> None:
     assert items[0].assets["elevation"].href == "https://example.com/new.tif"
 
 
+def test_finds_an_item_by_id() -> None:
+    index = make_index([("a", -100, 2015), ("b", -90, 2020)])
+    item = index.get("b")
+    assert item is not None
+    assert item.assets["elevation"].href == "https://example.com/b.tif"
+    assert index.get("c") is None
+
+
 def test_a_diagonal_path_skips_boxes_it_only_passes_by() -> None:
     index = make_index([("near", -100, 2015)])
     assert index.search(LineString([(-101, 40.5), (-99.5, 42)]), 10) == []

@@ -12,6 +12,7 @@ import rasterio.warp
 from numpy.typing import NDArray
 from rasterio import Affine
 from rasterio.crs import CRS
+from tarn_terrain.grid import sample
 
 from tarn_stac.raster_wkb import Transform
 
@@ -64,20 +65,7 @@ def sample_grid(
             min(int(top[here].max()) + 2, height) - block_top,
             min(int(left[here].max()) + 2, width) - block_left,
         )
-        values[inside[here]] = interpolate(
-            pixels, rows[here] - block_top, columns[here] - block_left
+        values[inside[here]] = sample(
+            pixels, np.stack((rows[here] - block_top, columns[here] - block_left), axis=1)
         )
     return values
-
-
-def interpolate(pixels: FloatArray, rows: FloatArray, columns: FloatArray) -> FloatArray:
-    """Interpolate linearly between pixel centers, or use the nearest pixel beside missing data."""
-    height, width = pixels.shape
-    top, left = rows.astype(np.int64), columns.astype(np.int64)
-    bottom, right = np.minimum(top + 1, height - 1), np.minimum(left + 1, width - 1)
-    down, across = rows - top, columns - left
-    upper = pixels[top, left] * (1 - across) + pixels[top, right] * across
-    lower = pixels[bottom, left] * (1 - across) + pixels[bottom, right] * across
-    values = upper * (1 - down) + lower * down
-    nearest = pixels[np.rint(rows).astype(np.int64), np.rint(columns).astype(np.int64)]
-    return np.where(np.isnan(values), nearest, values)

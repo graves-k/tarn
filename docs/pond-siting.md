@@ -121,7 +121,7 @@ rated. This is only the holding-water rating, not the dam rating or a site's ful
 Searches use the 1 m lidar unless you choose otherwise. Where there is none, try the 2 m lidar, and
 then the 10 m data. The coverage figures come from testing about 400 random points.
 
-The 1 m files come straight from the USGS, and are found with the University of Washington's
+The 1 m files come from the USGS, and are found with the University of Washington's
 [catalog of them](https://github.com/uw-cryo/stac-3dep-1m), which is updated monthly. The other
 elevations and the soil map come from Microsoft's Planetary Computer. Some of its lidar surveys are
 in feet but labelled as meters, which Tarn corrects, and it skips 11 surveys with mistakes that it
