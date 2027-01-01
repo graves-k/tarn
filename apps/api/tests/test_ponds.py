@@ -11,9 +11,9 @@ from rasterio.crs import CRS
 from tarn_api import ponds
 from tarn_api.database import get_pool
 from tarn_api.main import app
-from tarn_stac.mosaic import AreaTooLargeError
-from tarn_stac.pond_search import Terrain
-from tarn_stac.sampling import Grid
+from tarn_data.elevation.areas import Terrain
+from tarn_data.elevation.mosaic import AreaTooLargeError
+from tarn_data.elevation.sampling import Grid
 
 client = TestClient(app)
 app.dependency_overrides[get_pool] = lambda: None

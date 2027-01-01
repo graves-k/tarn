@@ -12,10 +12,10 @@ import torch
 from torch import Tensor, nn
 
 from tarn_roads.model import TILE
-from tarn_roads.terrain import CHANNELS
 from tarn_roads.train import load
+from tarn_roads.utils.terrain import CHANNELS
 
-OUTPUT = Path(__file__).parents[3] / "packages/terrain/src/tarn_terrain/tracks.onnx"
+OUTPUT = Path(__file__).parents[3] / "packages/roads/src/tarn_road_planner/tracks.onnx"
 
 
 class Likeness(nn.Module):

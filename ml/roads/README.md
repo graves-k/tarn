@@ -12,8 +12,8 @@ environment, which `uv sync` would overwrite.
 ```sh
 export UV_PROJECT_ENVIRONMENT=$PWD/.venv
 uv sync
-uv run python -m tarn_roads.collect                          # Download terrain (about 1.5 GB)
-uv run python -m tarn_roads.prepare                          # Make labels
+uv run python -m tarn_roads.data.collect  # Download terrain (about 1.5 GB)
+uv run python -m tarn_roads.prepare       # Make labels
 uv run python -m tarn_roads.train ../../data/roads/models/round1.pt --minutes 40
 uv run python -m tarn_roads.evaluate ../../data/roads/models/round1.pt
 uv run pytest
@@ -23,7 +23,7 @@ For a second round, download mapped streams, make better labels with the first m
 training from it:
 
 ```sh
-uv run python -m tarn_roads.streams                          # A minute or two, and very small
+uv run python -m tarn_roads.data.streams  # A minute or two, and very small
 uv run python -m tarn_roads.prepare ../../data/roads/models/round1.pt
 uv run python -m tarn_roads.train ../../data/roads/models/round2.pt --start ../../data/roads/models/round1.pt --minutes 25
 ```
@@ -31,22 +31,22 @@ uv run python -m tarn_roads.train ../../data/roads/models/round2.pt --start ../.
 Later rounds do the same with the latest model, and with more to learn from:
 
 ```sh
-uv run python -m tarn_roads.overture                         # Roads and trails from OpenStreetMap
-uv run python -m tarn_roads.forest                           # Open and closed Forest Service roads
+uv run python -m tarn_roads.data.overture  # Roads and trails from OpenStreetMap
+uv run python -m tarn_roads.data.forest    # Open and closed Forest Service roads
 uv run python -m tarn_roads.evaluate_types ../../data/roads/models/round6.pt
-uv run python -m tarn_roads.figures ../../data/roads/models/round2.pt ../../data/roads/models/round11-seed0.pt
+uv run python -m tarn_roads.utils.figures ../../data/roads/models/round2.pt ../../data/roads/models/round11-seed0.pt
 ```
 
-`forest` needs a 430 MB file: see the top of `forest.py`.
+`forest` needs a 430 MB file: see the top of `data/forest.py`.
 
 Add `--no-kinds` to `train` to only learn where tracks are, as round 7 does, and `--seed` to repeat a
 run with different luck. Round 8 adds `--unbroken`, which makes gaps in tracks expensive.
 
-Round 9 learns only from places where mapped lines already lie on a visible track, which `choose.py`
+Round 9 learns only from places where mapped lines already lie on a visible track, which `labels/choose.py`
 picks. It did worse than round 8 (see the paper). Pass `--good` to both steps:
 
 ```sh
-uv run python -m tarn_roads.prepare ../../data/roads/models/round3.pt --good    # About an hour
+uv run python -m tarn_roads.prepare ../../data/roads/models/round3.pt --good  # About an hour
 uv run python -m tarn_roads.train ../../data/roads/models/round9.pt --start ../../data/roads/models/round3.pt --minutes 28 --good --unbroken
 ```
 
@@ -57,9 +57,9 @@ Round 11 is the best so far. It adds squares with accurately surveyed Park Servi
 then labels along their whole length:
 
 ```sh
-uv run python -m tarn_roads.parks                            # 42 squares, about 15 minutes
-uv run python -m tarn_roads.streams
-uv run python -m tarn_roads.overture
+uv run python -m tarn_roads.data.parks  # 42 squares, about 15 minutes
+uv run python -m tarn_roads.data.streams
+uv run python -m tarn_roads.data.overture
 uv run python -m tarn_roads.train ../../data/roads/models/round11.pt --start ../../data/roads/models/round8-seed0.pt --minutes 28 --parks --unbroken
 ```
 
@@ -69,12 +69,22 @@ the squares with surveyed trails. The model at the end of training is saved too,
 To repeat the test of 0.5 m terrain, which didn't help (see the paper):
 
 ```sh
-uv run --with "laspy[lazrs]" --with pyproj python -m tarn_roads.points    # Under an hour, and 0.4 GB
-uv run python -m tarn_roads.half ../../data/roads/models/round7-seed0.pt
+uv run --with "laspy[lazrs]" --with pyproj python -m tarn_roads.experiments.points  # Under an hour, and 0.4 GB
+uv run python -m tarn_roads.experiments.half ../../data/roads/models/round7-seed0.pt
 ```
 
 Each `prepare` replaces the last round's labels. The F1 that `train` prints is against the current
 labels, so it can't be compared between rounds. Use `evaluate` for that.
+
+## Where the code is
+
+| Folder in `tarn_roads` | Contents                                                            |
+| ---------------------- | ------------------------------------------------------------------- |
+| (top)                  | The main steps: prepare, train, evaluate, and export, and the model |
+| `data`                 | Downloads terrain, maps, and streams, and reads the squares         |
+| `labels`               | Turns mapped and traced lines into labels                           |
+| `utils`                | Terrain filters, the loss for gaps, and pictures for the write-up   |
+| `experiments`          | The test of 0.5 m terrain                                           |
 
 ## GPU
 
@@ -86,7 +96,7 @@ it after changing `.devcontainer`, then check with `nvidia-smi`.
 
 - **Terrain** is USGS 3DEP 1 m lidar, as slope and height above the ground nearby at three scales.
 - **Labels** come from the roads and trails in The National Map. They can be 40 m from the real
-  track, so `align.py` first slides each line onto the track it stands for. Doubtful places,
+  track, so `labels/align.py` first slides each line onto the track it stands for. Doubtful places,
   including tracks that aren't mapped, are left out of training.
 - **Stream banks** look like tracks to the first model. The second round moves the streams of the
   National Hydrography Dataset onto the channels in the lidar, and labels whatever the first model

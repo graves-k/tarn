@@ -8,13 +8,13 @@ from procrastinate import App, PsycopgConnector, RetryStrategy
 from procrastinate.exceptions import AlreadyEnqueued, ConnectorException
 from procrastinate.jobs import Status
 from psycopg_pool import ConnectionPool
+from tarn_data.elevation.datasets import DatasetId
+from tarn_data.elevation.load import load_item
+from tarn_data.maps.map_store import MapSource, MapTile, load_tile
 from tarn_db.settings import DatabaseSettings
-from tarn_stac import found_tracks
-from tarn_stac.load import load_item
-from tarn_stac.map_store import MapSource, MapTile, load_tile
-from tarn_stac.pond_search import run_search
-from tarn_stac.road_plan import run_plan
-from tarn_terrain.datasets import DatasetId
+from tarn_ponds.search import run_search
+from tarn_road_planner import found_tracks
+from tarn_road_planner.plan import run_plan
 
 app = App(connector=PsycopgConnector(conninfo=DatabaseSettings().conninfo))
 

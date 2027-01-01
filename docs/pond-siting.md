@@ -176,11 +176,12 @@ actually built.
 
 ## Where the code is
 
-| Part                         | File                                                                                    |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| Water flow                   | [`drainage.py`](../packages/terrain/src/tarn_terrain/drainage.py)                       |
-| Finding and scoring ponds    | [`ponds.py`](../packages/terrain/src/tarn_terrain/ponds.py), with its limits at the top |
-| Rating the soil under a pond | [`soil.py`](../packages/terrain/src/tarn_terrain/soil.py)                               |
-| Reading soil data            | [`soil.py`](../packages/stac/src/tarn_stac/soil.py)                                     |
-| Reading terrain and storage  | [`pond_search.py`](../packages/stac/src/tarn_stac/pond_search.py)                       |
-| API                          | [`ponds.py`](../apps/api/src/tarn_api/ponds.py)                                         |
+| Part                         | File                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| Water flow                   | [`drainage.py`](../packages/terrain/src/tarn_terrain/drainage.py)                     |
+| Finding and scoring ponds    | [`siting.py`](../packages/ponds/src/tarn_ponds/siting.py), with its limits at the top |
+| Rating the soil under a pond | [`soil.py`](../packages/ponds/src/tarn_ponds/soil.py)                                 |
+| Reading soil data            | [`survey.py`](../packages/data/src/tarn_data/soil/survey.py)                          |
+| Reading terrain              | [`areas.py`](../packages/data/src/tarn_data/elevation/areas.py)                       |
+| Running and saving searches  | [`search.py`](../packages/ponds/src/tarn_ponds/search.py)                             |
+| API                          | [`ponds.py`](../apps/api/src/tarn_api/ponds.py)                                       |

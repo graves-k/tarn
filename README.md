@@ -134,8 +134,10 @@ docker compose exec db psql -U tarn -c "TRUNCATE rasters, map_tiles CASCADE"
 | `apps/web`            | React and Cesium web app                             |
 | `apps/api`            | FastAPI service                                      |
 | `apps/worker`         | Background jobs, queued in Postgres by Procrastinate |
-| `packages/terrain`    | Terrain types and algorithms                         |
-| `packages/stac`       | STAC search and the `tarn` command line tool         |
+| `packages/data`       | Reads and stores outside data, and the `tarn` tool   |
+| `packages/terrain`    | Terrain algorithms that the others share             |
+| `packages/ponds`      | Finds and scores pond sites                          |
+| `packages/roads`      | Plans roads, and finds tracks in lidar               |
 | `packages/api-client` | TypeScript client generated from the API             |
 | `ml/roads`            | Training for the AI model that finds roads           |
 | `db`                  | Database settings and Flyway migrations              |

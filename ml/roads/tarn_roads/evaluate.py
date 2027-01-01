@@ -17,11 +17,11 @@ from numpy.typing import NDArray
 from scipy import ndimage
 from skimage.morphology import skeletonize
 
-from tarn_roads import squares
-from tarn_roads.align import draw, near
+from tarn_roads.data import squares
+from tarn_roads.labels.align import draw, near
 from tarn_roads.model import predict
-from tarn_roads.terrain import to_channels, track_likeness
 from tarn_roads.train import load
+from tarn_roads.utils.terrain import to_channels, track_likeness
 
 TRACED = Path(__file__).parents[1] / "traced.json"
 TOLERANCE_M = 10

@@ -9,11 +9,11 @@ import sys
 import numpy as np
 from scipy import ndimage
 
-from tarn_roads import squares
+from tarn_roads.data import squares
 from tarn_roads.evaluate import to_center_lines
+from tarn_roads.labels.types import NAMES, vote_by_track
 from tarn_roads.model import predict, predict_types
 from tarn_roads.train import load
-from tarn_roads.types import NAMES, vote_by_track
 
 BLOCK = 50
 FEWEST_CELLS = 60

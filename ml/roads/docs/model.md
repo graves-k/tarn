@@ -292,7 +292,7 @@ After each round, run from `ml/roads`:
 ```sh
 uv run python -m tarn_roads.evaluate ../../data/roads/models/roundN.pt --validate
 uv run python -m tarn_roads.evaluate ../../data/roads/models/roundN.pt      # Once, when the round is settled
-uv run python -m tarn_roads.figures ../../data/roads/models/round2.pt ../../data/roads/models/roundN.pt
+uv run python -m tarn_roads.utils.figures ../../data/roads/models/round2.pt ../../data/roads/models/roundN.pt
 ```
 
 Then update the summary, the results, the limits, and the change log. Keep pictures to validation squares,

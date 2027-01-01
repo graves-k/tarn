@@ -1,10 +1,7 @@
 import numpy as np
 import torch
-from tarn_roads.align import TRACK, Traced
-from tarn_roads.model import TYPES, UNet, pick_device, predict_types
-from tarn_roads.terrain import CHANNELS
-from tarn_roads.train import kind_loss_of, load
-from tarn_roads.types import (
+from tarn_roads.labels.align import TRACK, Traced
+from tarn_roads.labels.types import (
     LOGGING_ROAD,
     MAIN_ROAD,
     OTHER_TRAIL,
@@ -13,6 +10,9 @@ from tarn_roads.types import (
     type_traced,
     vote_by_track,
 )
+from tarn_roads.model import TYPES, UNet, pick_device, predict_types
+from tarn_roads.train import kind_loss_of, load
+from tarn_roads.utils.terrain import CHANNELS
 
 
 def test_sources_that_disagree_leave_the_kind_unknown() -> None:

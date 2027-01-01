@@ -1,6 +1,6 @@
 import torch
-from tarn_roads.align import GROUND, TRACK, UNSURE
-from tarn_roads.unbroken import gap_loss_of, thin
+from tarn_roads.labels.align import GROUND, TRACK, UNSURE
+from tarn_roads.utils.unbroken import gap_loss_of, thin
 
 
 def make_track() -> torch.Tensor:

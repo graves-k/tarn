@@ -5,10 +5,15 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field
 from shapely.geometry import Polygon
-from tarn_stac.export import to_geotiff, to_preview
-from tarn_stac.mosaic import MAX_PIXELS, AreaTooLargeError, AreaTooSmallError, build_mosaic
-from tarn_stac.search import parse_wkt
-from tarn_terrain.datasets import DatasetId, VerticalDatum, get_dataset
+from tarn_data.elevation.areas import parse_wkt
+from tarn_data.elevation.datasets import DatasetId, VerticalDatum, get_dataset
+from tarn_data.elevation.export import to_geotiff, to_preview
+from tarn_data.elevation.mosaic import (
+    MAX_PIXELS,
+    AreaTooLargeError,
+    AreaTooSmallError,
+    build_mosaic,
+)
 
 from tarn_api.database import Pool
 from tarn_api.terrain_data import (

@@ -9,12 +9,12 @@ import torch
 from numpy.typing import NDArray
 from torch import Tensor, nn
 
-from tarn_roads.terrain import CHANNELS
+from tarn_roads.utils.terrain import CHANNELS
 
 WIDTHS = (16, 32, 64, 128, 192)
 """Channels at each level. Each level halves the resolution, so the last sees 16 m cells."""
 TYPES = 3
-"""Main road, logging road, and trail, in the order of ``types.py``."""
+"""Main road, logging road, and trail, in the order of ``labels/types.py``."""
 FACTOR = 2 ** (len(WIDTHS) - 1)
 TILE = 512
 OVERLAP = 64

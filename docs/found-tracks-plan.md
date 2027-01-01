@@ -6,7 +6,7 @@ parts are still open.
 
 ## Share the steps around the network
 
-`tarn_terrain.tracks` has copies of `to_channels`, `to_center_lines`, and `align` from `ml/roads`. If they
+`tarn_road_planner.tracks` has copies of `to_channels`, `to_center_lines`, and `align` from `ml/roads`. If they
 drift apart, the model quietly gets worse in the app. `ml/roads` should import them from there, once no model is
 training.
 

@@ -7,8 +7,8 @@ from fastapi.routing import APIRoute
 from psycopg import Error as DatabaseError
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
+from tarn_data.elevation.datasets import DATASETS, DatasetId, VerticalDatum
 from tarn_db.settings import DatabaseSettings
-from tarn_terrain.datasets import DATASETS, DatasetId, VerticalDatum
 from tarn_worker.app import app as jobs
 
 from tarn_api.database import Pool

@@ -1,5 +1,5 @@
 import numpy as np
-from tarn_roads.align import GROUND, TRACK, UNSURE, label_surveyed
+from tarn_roads.labels.align import GROUND, TRACK, UNSURE, label_surveyed
 
 
 def test_surveyed_trail_is_a_track_even_where_it_does_not_show() -> None:

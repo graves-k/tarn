@@ -1,8 +1,8 @@
 import numpy as np
 import torch
-from tarn_roads.half import FineUNet
+from tarn_roads.experiments.half import FineUNet
 from tarn_roads.model import UNet
-from tarn_roads.terrain import CHANNELS, double, halve
+from tarn_roads.utils.terrain import CHANNELS, double, halve
 
 
 def test_doubling_and_halving_keep_a_slope_in_place() -> None:

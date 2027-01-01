@@ -8,7 +8,7 @@ from shapely.geometry import Polygon
 from tarn_api import roads
 from tarn_api.database import get_pool
 from tarn_api.main import app
-from tarn_stac.mosaic import AreaTooLargeError, AreaTooSmallError
+from tarn_data.elevation.mosaic import AreaTooLargeError, AreaTooSmallError
 
 client = TestClient(app)
 app.dependency_overrides[get_pool] = lambda: None

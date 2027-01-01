@@ -55,8 +55,18 @@ services:
         - { action: sync, path: db/src, target: /app/db/src }
         - {
             action: sync,
-            path: packages/stac/src,
-            target: /app/packages/stac/src,
+            path: packages/data/src,
+            target: /app/packages/data/src,
+          }
+        - {
+            action: sync,
+            path: packages/ponds/src,
+            target: /app/packages/ponds/src,
+          }
+        - {
+            action: sync,
+            path: packages/roads/src,
+            target: /app/packages/roads/src,
           }
         - {
             action: sync,
@@ -81,8 +91,18 @@ services:
         - { action: sync+restart, path: db/src, target: /app/db/src }
         - {
             action: sync+restart,
-            path: packages/stac/src,
-            target: /app/packages/stac/src,
+            path: packages/data/src,
+            target: /app/packages/data/src,
+          }
+        - {
+            action: sync+restart,
+            path: packages/ponds/src,
+            target: /app/packages/ponds/src,
+          }
+        - {
+            action: sync+restart,
+            path: packages/roads/src,
+            target: /app/packages/roads/src,
           }
         - {
             action: sync+restart,

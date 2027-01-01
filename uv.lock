@@ -6,8 +6,10 @@ requires-python = ">=3.13"
 members = [
     "tarn",
     "tarn-api",
+    "tarn-data",
     "tarn-db",
-    "tarn-stac",
+    "tarn-ponds",
+    "tarn-road-planner",
     "tarn-terrain",
     "tarn-worker",
 ]
@@ -1617,8 +1619,10 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "tarn-api" },
+    { name = "tarn-data" },
     { name = "tarn-db" },
-    { name = "tarn-stac" },
+    { name = "tarn-ponds" },
+    { name = "tarn-road-planner" },
     { name = "tarn-terrain" },
     { name = "tarn-worker" },
 ]
@@ -1636,8 +1640,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "tarn-api", editable = "apps/api" },
+    { name = "tarn-data", editable = "packages/data" },
     { name = "tarn-db", editable = "db" },
-    { name = "tarn-stac", editable = "packages/stac" },
+    { name = "tarn-ponds", editable = "packages/ponds" },
+    { name = "tarn-road-planner", editable = "packages/roads" },
     { name = "tarn-terrain", editable = "packages/terrain" },
     { name = "tarn-worker", editable = "apps/worker" },
 ]
@@ -1663,8 +1669,10 @@ dependencies = [
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic" },
     { name = "shapely" },
+    { name = "tarn-data" },
     { name = "tarn-db" },
-    { name = "tarn-stac" },
+    { name = "tarn-ponds" },
+    { name = "tarn-road-planner" },
     { name = "tarn-terrain" },
     { name = "tarn-worker" },
     { name = "uvicorn" },
@@ -1678,32 +1686,19 @@ requires-dist = [
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "shapely", specifier = ">=2.2.0" },
+    { name = "tarn-data", editable = "packages/data" },
     { name = "tarn-db", editable = "db" },
-    { name = "tarn-stac", editable = "packages/stac" },
+    { name = "tarn-ponds", editable = "packages/ponds" },
+    { name = "tarn-road-planner", editable = "packages/roads" },
     { name = "tarn-terrain", editable = "packages/terrain" },
     { name = "tarn-worker", editable = "apps/worker" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 
 [[package]]
-name = "tarn-db"
+name = "tarn-data"
 version = "0.1.0"
-source = { editable = "db" }
-dependencies = [
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "pydantic", specifier = ">=2.14.4" },
-    { name = "pydantic-settings", specifier = ">=2.16.4" },
-]
-
-[[package]]
-name = "tarn-stac"
-version = "0.1.0"
-source = { editable = "packages/stac" }
+source = { editable = "packages/data" }
 dependencies = [
     { name = "numpy" },
     { name = "planetary-computer" },
@@ -1736,23 +1731,88 @@ requires-dist = [
 ]
 
 [[package]]
-name = "tarn-terrain"
+name = "tarn-db"
 version = "0.1.0"
-source = { editable = "packages/terrain" }
+source = { editable = "db" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pydantic-settings", specifier = ">=2.16.4" },
+]
+
+[[package]]
+name = "tarn-ponds"
+version = "0.1.0"
+source = { editable = "packages/ponds" }
+dependencies = [
+    { name = "numpy" },
+    { name = "psycopg", extra = ["binary", "pool"] },
+    { name = "rasterio" },
+    { name = "scipy" },
+    { name = "shapely" },
+    { name = "tarn-data" },
+    { name = "tarn-terrain" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.6.0" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
+    { name = "rasterio", specifier = ">=1.5.2" },
+    { name = "scipy", specifier = ">=1.18.1" },
+    { name = "shapely", specifier = ">=2.2.0" },
+    { name = "tarn-data", editable = "packages/data" },
+    { name = "tarn-terrain", editable = "packages/terrain" },
+]
+
+[[package]]
+name = "tarn-road-planner"
+version = "0.1.0"
+source = { editable = "packages/roads" }
 dependencies = [
     { name = "numpy" },
     { name = "onnxruntime" },
-    { name = "pyproj" },
+    { name = "psycopg", extra = ["binary", "pool"] },
+    { name = "rasterio" },
     { name = "scikit-image" },
     { name = "scipy" },
+    { name = "shapely" },
+    { name = "tarn-data" },
+    { name = "tarn-terrain" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.6.0" },
     { name = "onnxruntime", specifier = ">=1.20" },
-    { name = "pyproj", specifier = ">=3.8.0" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.11" },
+    { name = "rasterio", specifier = ">=1.5.2" },
     { name = "scikit-image", specifier = ">=0.26.0" },
+    { name = "scipy", specifier = ">=1.18.1" },
+    { name = "shapely", specifier = ">=2.2.0" },
+    { name = "tarn-data", editable = "packages/data" },
+    { name = "tarn-terrain", editable = "packages/terrain" },
+]
+
+[[package]]
+name = "tarn-terrain"
+version = "0.1.0"
+source = { editable = "packages/terrain" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pyproj" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.6.0" },
+    { name = "pyproj", specifier = ">=3.8.0" },
     { name = "scipy", specifier = ">=1.18.1" },
 ]
 
@@ -1763,8 +1823,10 @@ source = { editable = "apps/worker" }
 dependencies = [
     { name = "procrastinate" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "tarn-data" },
     { name = "tarn-db" },
-    { name = "tarn-stac" },
+    { name = "tarn-ponds" },
+    { name = "tarn-road-planner" },
     { name = "tarn-terrain" },
 ]
 
@@ -1772,8 +1834,10 @@ dependencies = [
 requires-dist = [
     { name = "procrastinate", specifier = ">=3.12.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
+    { name = "tarn-data", editable = "packages/data" },
     { name = "tarn-db", editable = "db" },
-    { name = "tarn-stac", editable = "packages/stac" },
+    { name = "tarn-ponds", editable = "packages/ponds" },
+    { name = "tarn-road-planner", editable = "packages/roads" },
     { name = "tarn-terrain", editable = "packages/terrain" },
 ]
 

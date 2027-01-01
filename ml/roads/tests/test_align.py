@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 import torch
-from tarn_roads.align import (
+from tarn_roads.labels.align import (
     GROUND,
     LOOKALIKE,
     TRACK,
@@ -13,7 +13,13 @@ from tarn_roads.align import (
     make_labels,
 )
 from tarn_roads.model import FACTOR, UNet, pick_device, predict
-from tarn_roads.terrain import CHANNELS, channel_likeness, find_cliffs, to_channels, track_likeness
+from tarn_roads.utils.terrain import (
+    CHANNELS,
+    channel_likeness,
+    find_cliffs,
+    to_channels,
+    track_likeness,
+)
 
 SIZE = 300
 TRACK_ROW = 150

@@ -1,13 +1,11 @@
 [project]
 name = "tarn-terrain"
 version = "0.1.0"
-description = "Terrain domain types and algorithms"
+description = "Terrain algorithms that the other packages share"
 requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.6.0",
-    "onnxruntime>=1.20",
     "pyproj>=3.8.0",
-    "scikit-image>=0.26.0",
     "scipy>=1.18.1",
 ]
 

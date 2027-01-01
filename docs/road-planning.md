@@ -194,14 +194,14 @@ gave believable routes. Nobody has yet compared a plan with a road that was buil
 
 ## Where the code is
 
-| Part                            | File                                                                                |
-| ------------------------------- | ----------------------------------------------------------------------------------- |
-| Search, leveling, and earthwork | [`roads.py`](../packages/terrain/src/tarn_terrain/roads.py), with costs at the top  |
-| Reading USGS maps               | [`national_map.py`](../packages/stac/src/tarn_stac/national_map.py)                 |
-| Reading Overture Maps           | [`overture.py`](../packages/stac/src/tarn_stac/overture.py)                         |
-| Finding tracks in lidar         | [`tracks.py`](../packages/terrain/src/tarn_terrain/tracks.py)                       |
-| Storing finds, and fixing maps  | [`found_tracks.py`](../packages/stac/src/tarn_stac/found_tracks.py)                 |
-| Reading terrain and storage     | [`road_plan.py`](../packages/stac/src/tarn_stac/road_plan.py)                       |
-| API                             | [`roads.py`](../apps/api/src/tarn_api/roads.py)                                     |
-| Water bars                      | [`roads.py`](../packages/terrain/src/tarn_terrain/roads.py), `find_steep_stretches` |
-| Advice in words                 | [`describe.ts`](../apps/web/src/roads/describe.ts)                                  |
+| Part                            | File                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| Search, leveling, and earthwork | [`routing.py`](../packages/roads/src/tarn_road_planner/routing.py), with costs at the top  |
+| Reading USGS maps               | [`national_map.py`](../packages/data/src/tarn_data/maps/national_map.py)                   |
+| Reading Overture Maps           | [`overture.py`](../packages/data/src/tarn_data/maps/overture.py)                           |
+| Finding tracks in lidar         | [`tracks.py`](../packages/roads/src/tarn_road_planner/tracks.py)                           |
+| Storing finds, and fixing maps  | [`found_tracks.py`](../packages/roads/src/tarn_road_planner/found_tracks.py)               |
+| Reading areas, and saving plans | [`plan.py`](../packages/roads/src/tarn_road_planner/plan.py)                               |
+| API                             | [`roads.py`](../apps/api/src/tarn_api/roads.py)                                            |
+| Water bars                      | [`routing.py`](../packages/roads/src/tarn_road_planner/routing.py), `find_steep_stretches` |
+| Advice in words                 | [`describe.ts`](../apps/web/src/roads/describe.ts)                                         |

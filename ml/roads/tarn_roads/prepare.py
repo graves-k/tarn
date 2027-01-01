@@ -3,9 +3,9 @@
 The first round finds tracks near mapped lines with ``track_likeness``. Later rounds use a trained
 model instead, which sees tracks that the simple filter misses. They also label the stream banks
 and cliff edges that are easily mistaken for tracks, and say what kind each track is. They need
-``tarn_roads.streams``, ``tarn_roads.overture``, and ``tarn_roads.forest`` first. In squares with
-accurately surveyed trails (``tarn_roads.parks``), only those count as tracks. Parts that were
-traced by eye replace the labels there.
+``tarn_roads.data.streams``, ``tarn_roads.data.overture``, and ``tarn_roads.data.forest`` first. In
+squares with accurately surveyed trails (``tarn_roads.data.parks``), only those count as tracks.
+Parts that were traced by eye replace the labels there.
 """
 
 import argparse
@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from tarn_roads import forest, overture, parks, squares, streams
-from tarn_roads.align import (
+from tarn_roads.data import forest, overture, parks, squares, streams
+from tarn_roads.labels.align import (
     BANK_M,
     GROUND,
     LOOKALIKE,
@@ -31,11 +31,11 @@ from tarn_roads.align import (
     make_labels,
     near,
 )
-from tarn_roads.choose import CLOSE_M, STREETS, Tile, choose
+from tarn_roads.labels.choose import CLOSE_M, STREETS, Tile, choose
+from tarn_roads.labels.types import NAMES, make_types, type_traced
 from tarn_roads.model import predict
-from tarn_roads.terrain import channel_likeness, find_cliffs, to_channels, track_likeness
 from tarn_roads.train import load
-from tarn_roads.types import NAMES, make_types, type_traced
+from tarn_roads.utils.terrain import channel_likeness, find_cliffs, to_channels, track_likeness
 
 LIKENESS_THRESHOLD = 0.4
 MODEL_THRESHOLD = 0.5

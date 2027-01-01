@@ -4,8 +4,8 @@ Add ``--no-kinds`` to only learn where tracks are. The kinds such a model gives 
 Add ``--unbroken`` to reward tracks without gaps.
 Add ``--good`` to only learn tracks from the tiles that ``prepare --good`` chose. It implies
 ``--no-kinds``. Add ``--traced`` as well to also learn from the parts traced by eye.
-Add ``--parks`` to center a share of patches on the surveyed trails of ``tarn_roads.parks``. It also
-implies ``--no-kinds``.
+Add ``--parks`` to center a share of patches on the surveyed trails of ``tarn_roads.data.parks``. It
+also implies ``--no-kinds``.
 """
 
 import argparse
@@ -21,10 +21,10 @@ import torch
 from torch import Tensor
 from torch.nn import functional
 
-from tarn_roads import parks, squares
-from tarn_roads.align import LOOKALIKE, TRACK, UNSURE, label_traced
+from tarn_roads.data import parks, squares
+from tarn_roads.labels.align import LOOKALIKE, TRACK, UNSURE, label_traced
 from tarn_roads.model import TYPES, UNet, pick_device
-from tarn_roads.unbroken import gap_loss_of
+from tarn_roads.utils.unbroken import gap_loss_of
 
 PATCH = 256
 BATCH = {"cuda": 48, "cpu": 12}
