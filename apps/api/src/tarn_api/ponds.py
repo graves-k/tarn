@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field, model_validator
-from tarn_data.elevation.areas import draw_terrain, read_terrain
+from tarn_data.elevation.areas import draw_area, read_terrain
 from tarn_data.elevation.datasets import DatasetId, VerticalDatum, get_dataset
 from tarn_ponds.search import PondSite, save_search
 from tarn_ponds.siting import MAX_DAM_HEIGHT_M, PondCriteria, smallest_area_m2
@@ -106,12 +106,13 @@ class PondSearchResults(BaseModel):
 def create_pond_search(request: PondSearchRequest, pool: Pool) -> PondSearch:
     """Read the terrain of an area, and start searching it for places to build a pond."""
     dataset = get_dataset(request.dataset)
+    area = parse_area(request.wkt)
     with explain_problems():
         terrain = require_terrain(
             read_terrain,
             pool,
             dataset,
-            parse_area(request.wkt),
+            area,
             "search",
             lambda other: other.supports_pond_siting,
         )
@@ -123,7 +124,7 @@ def create_pond_search(request: PondSearchRequest, pool: Pool) -> PondSearch:
                 "Allow larger ponds, draw a smaller area, or use finer data",
             )
 
-        preview, bounds = draw_terrain(terrain)
+        preview, bounds = draw_area(pool, dataset, area, terrain)
         criteria = PondCriteria(
             min_area_m2=request.min_area_m2,
             max_area_m2=request.max_area_m2,

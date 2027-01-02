@@ -20,8 +20,8 @@ from tarn_data.elevation.mosaic import Bounds, Mosaic, grid_bounds, resample
 from tarn_data.elevation.sampling import Grid
 
 NODATA = -9999
-MAX_PREVIEW_PIXELS = 1024
-"""Along the longer side."""
+MAX_PREVIEW_PIXELS = 2048
+"""Along the longer side. Shows 1 m data in full up to about 2 km."""
 METERS_PER_DEGREE = 111_320
 
 
