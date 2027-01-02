@@ -11,11 +11,10 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
 from tarn_data.maps.kinds import TrackKind
-from tarn_data.remote import SourceUnavailableError
+from tarn_data.remote import TIMEOUT_S, SourceUnavailableError
 
 ROADS_URL = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer"
 WATER_URL = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer"
-TIMEOUT_S = (10, 60)
 ATTEMPTS = 3
 PARALLEL_READS = 6
 

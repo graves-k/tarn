@@ -21,11 +21,10 @@ from shapely.geometry import LineString
 from shapely.geometry.base import BaseGeometry
 
 from tarn_data.maps.kinds import TrackKind
-from tarn_data.remote import RemoteFile, SourceUnavailableError
+from tarn_data.remote import TIMEOUT_S, RemoteFile, SourceUnavailableError
 
 CATALOG_URL = "https://stac.overturemaps.org"
 MAX_AGE_S = 24 * 60 * 60
-TIMEOUT_S = (10, 60)
 COLUMNS = ["bbox", "geometry", "subtype", "class", "subclass", "road_flags"]
 
 KINDS = {
