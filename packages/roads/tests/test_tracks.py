@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 import pytest
 from tarn_road_planner import tracks
@@ -10,6 +13,7 @@ from tarn_road_planner.tracks import (
     join_lines,
     model_name,
     to_center_lines,
+    to_channels,
     trace_lines,
 )
 
@@ -25,6 +29,19 @@ def test_the_model_finds_a_path_on_a_hillside() -> None:
     assert model_name()
     assert (likeness[145:156, 50:250].max(axis=0) > 0.5).mean() > 0.9
     assert (likeness[20:130, 50:250] > 0.5).mean() < 0.01
+
+
+def test_the_model_sees_terrain_as_it_did_in_training() -> None:
+    # Loaded by its path, since `ml/roads` is a project of its own.
+    path = Path(__file__).parents[3] / "ml/roads/tarn_roads/utils/terrain.py"
+    spec = importlib.util.spec_from_file_location("training_terrain", path)
+    assert spec and spec.loader
+    training = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(training)
+    rng = np.random.default_rng(1)
+    ground = (300 + rng.normal(0, 0.3, (150, 200)).cumsum(axis=0)).astype(np.float32)
+    ground[40:60, 90:120] = np.nan
+    np.testing.assert_array_equal(to_channels(ground), training.to_channels(ground))
 
 
 def test_the_cpu_takes_over_from_a_gpu_that_fails(monkeypatch: pytest.MonkeyPatch) -> None:

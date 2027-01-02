@@ -10,10 +10,10 @@ from psycopg_pool import ConnectionPool
 from pystac import Asset, Item
 from rasterio.crs import CRS
 from rasterio.errors import RasterioIOError
-from shapely.geometry import box, mapping
+from shapely.geometry import MultiPoint, box, mapping
 from tarn_data.elevation import paths as elevation
 from tarn_data.elevation.datasets import DatasetId, get_dataset
-from tarn_data.elevation.paths import read_elevations
+from tarn_data.elevation.paths import read_elevations, search_path
 from tarn_data.elevation.sampling import FloatArray, Grid
 from tarn_data.elevation.store import StoredRaster
 
@@ -107,3 +107,13 @@ def test_converts_feet_and_skips_files_that_are_gone(monkeypatch: pytest.MonkeyP
     result = read()
     np.testing.assert_allclose(result.values_m, [3.048, 30.48, 30.48, 30.48])
     assert result.remote_item_ids == [in_feet]
+
+
+def test_the_search_covers_every_bend_of_a_path() -> None:
+    along = np.linspace(0, 1, 1001)
+    longitudes, latitudes = -105 + along / 4, 40 + 0.001 * np.sin(along * 80 * np.pi)
+    area = search_path(longitudes, latitudes)
+    assert area.covers(MultiPoint(np.column_stack((longitudes, latitudes))))
+    # Small enough to send, and no wider than the bends.
+    assert len(mapping(area)["coordinates"][0]) < 1000
+    assert area.bounds[3] < 40.003

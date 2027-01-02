@@ -17,6 +17,7 @@ from pystac_client.exceptions import APIError
 from rasterio.errors import RasterioError
 from rasterio.windows import Window
 from shapely.geometry import LineString, MultiPoint, shape
+from shapely.geometry.base import BaseGeometry
 
 from tarn_data.elevation.datasets import Dataset
 from tarn_data.elevation.sampling import FloatArray, Grid, sample_grid
@@ -29,6 +30,7 @@ MAX_RASTERS = 100
 MAX_SEARCH_VERTICES = 200
 FOOTPRINT_MARGIN = 0.001
 """Degrees. Catalog footprints can be slightly smaller than their rasters."""
+ROUNDING_DEGREES = 1e-6
 
 
 class TooManyRastersError(ValueError):
@@ -111,12 +113,17 @@ def is_gone(error: RasterioError) -> bool:
     return "HTTP response code: 404" in str(error)
 
 
-def search_path(longitudes: FloatArray, latitudes: FloatArray) -> LineString:
-    """Join the points into a line, simple enough to send to the catalog."""
+def search_path(longitudes: FloatArray, latitudes: FloatArray) -> BaseGeometry:
+    """Cover the points with a shape that is simple enough to send to the catalog."""
     step = max(1, len(longitudes) // MAX_SEARCH_VERTICES)
     vertices = list(zip(longitudes[::step].tolist(), latitudes[::step].tolist(), strict=True))
     vertices.append((float(longitudes[-1]), float(latitudes[-1])))
-    return LineString(vertices)
+    line = LineString(vertices)
+    if step == 1:
+        return line
+    # The line cuts corners, so widen it to reach the points it skips.
+    furthest = float(shapely.distance(line, shapely.points(longitudes, latitudes)).max())
+    return line.buffer(furthest + ROUNDING_DEGREES, quad_segs=1)
 
 
 def check_count(rasters: int) -> None:

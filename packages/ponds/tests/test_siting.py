@@ -144,6 +144,19 @@ def test_skips_hollows_that_cross_the_edge_of_the_area() -> None:
     assert find_ponds(ground, rows > 150, CELL, criteria) == []
 
 
+def test_hollows_that_fill_to_the_same_level_stay_apart() -> None:
+    rows, columns = np.mgrid[0:120, 0:200]
+    ground = np.full(rows.shape, 100.0)
+    for row, column in ((45, 45), (75, 155)):
+        ground = np.minimum(ground, 98 + np.hypot(rows - row, columns - column) * 0.125)
+    criteria = replace(DEEP, max_dam_height_m=0, min_depth_m=0.1, rainfall_mm=12_000)
+    ponds = search(ground, criteria)
+    assert sorted(int(pond.cells[0] % 200 > 100) for pond in ponds) == [0, 1]
+    assert ponds[0].area_m2 == ponds[1].area_m2
+    # One that is outside the area doesn't rule out the other.
+    assert len(find_ponds(ground, columns < 100, CELL, criteria)) == 1
+
+
 def test_skips_existing_lakes() -> None:
     ground = valley(0.02, 0.1)
     level = ground[200, 75] + 3

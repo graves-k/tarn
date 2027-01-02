@@ -683,13 +683,14 @@ def find_hollows(site: Site, criteria: PondCriteria) -> Iterator[Pond]:
     """Fill natural hollows to the level where they spill, and deepen them if needed."""
     filled = site.drainage.filled_m
     hollow = np.flatnonzero(filled - site.ground_m > 0.05)
-    # The cells of one hollow share exactly one level.
-    levels, groups, counts = np.unique(
-        filled.ravel()[hollow], return_inverse=True, return_counts=True
-    )
+    # The cells of one hollow share exactly one level, but so can hollows that are far apart.
+    pieces = np.zeros(filled.shape, dtype=np.int32)
+    ndimage.label(filled > site.ground_m, np.ones((3, 3)), output=pieces)
+    keys = np.stack((filled.ravel()[hollow], pieces.ravel()[hollow]))
+    unique, groups, counts = np.unique(keys, axis=1, return_inverse=True, return_counts=True)
     order = np.argsort(groups, kind="stable")
     ends = np.cumsum(counts)
-    for level, count, end in zip(levels.tolist(), counts.tolist(), ends.tolist(), strict=True):
+    for level, count, end in zip(unique[0].tolist(), counts.tolist(), ends.tolist(), strict=True):
         area = count * site.cell_m2
         if count < MIN_POND_CELLS or not criteria.min_area_m2 <= area <= criteria.max_area_m2:
             continue

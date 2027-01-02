@@ -27,12 +27,11 @@ from shapely.geometry import box
 
 from tarn_data.elevation.mosaic import grid_bounds
 from tarn_data.elevation.sampling import Grid
-from tarn_data.remote import GDAL_OPTIONS, SourceUnavailableError
+from tarn_data.remote import GDAL_OPTIONS, TIMEOUT_S, SourceUnavailableError
 from tarn_data.stac.api import PLANETARY_COMPUTER
 
 COLLECTION = "gnatsgo-rasters"
 RATINGS_URL = "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
-TIMEOUT_S = (10, 60)
 NO_KEY = 0
 """Real keys are positive."""
 

@@ -9,6 +9,7 @@ from psycopg import Connection
 from tarn_data.elevation.datasets import DatasetId, get_dataset
 from tarn_data.elevation.search import get_item
 from tarn_data.elevation.store import is_stored, store_raster
+from tarn_data.remote import TIMEOUT_S
 from tarn_data.stac.api import acquired
 
 
@@ -25,7 +26,7 @@ def load_item(connection: Connection, dataset_id: DatasetId, item_id: str) -> No
 
 
 def download(url: str, path: Path) -> None:
-    with requests.get(url, stream=True, timeout=(10, 60)) as response, path.open("wb") as file:
+    with requests.get(url, stream=True, timeout=TIMEOUT_S) as response, path.open("wb") as file:
         response.raise_for_status()
         for chunk in response.iter_content(1024 * 1024):
             file.write(chunk)
