@@ -6,9 +6,10 @@ import numpy as np
 import pytest
 from psycopg_pool import ConnectionPool
 from rasterio.crs import CRS
+from rasterio.io import MemoryFile
 from shapely.geometry import Polygon, box
 from tarn_data.elevation import areas
-from tarn_data.elevation.areas import Terrain, pack, read_terrain, unpack, utm_zone
+from tarn_data.elevation.areas import Terrain, draw_area, pack, read_terrain, unpack, utm_zone
 from tarn_data.elevation.datasets import Dataset, DatasetId, get_dataset
 from tarn_data.elevation.mosaic import AreaTooSmallError, Mosaic, start_mosaic
 from tarn_data.elevation.sampling import Grid
@@ -43,3 +44,29 @@ def test_areas_smaller_than_a_cell_are_too_small(monkeypatch: pytest.MonkeyPatch
     with pytest.raises(AreaTooSmallError):
         read_terrain(pool, dataset, box(-105.25, 39.95, -105.24998, 39.95002))
     assert read_terrain(pool, dataset, box(-105.25, 39.95, -105.249, 39.951)) is not None
+
+
+def test_pictures_show_detail_that_searches_leave_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[float] = []
+
+    def build(_: object, dataset: Dataset, area: Polygon, cell_m: float) -> Mosaic:
+        asked.append(cell_m)
+        mosaic = start_mosaic(Grid(CRS.from_epsg(26913), (1, 0, 3e5, 0, -1, 46e5), 1, 1), area)
+        mosaic.fill("a", (slice(None), slice(None)), np.ones(mosaic.inside.shape, np.float32))
+        return mosaic
+
+    monkeypatch.setattr(areas, "build_mosaic", build)
+    pool, area = cast(ConnectionPool, None), box(-105.25, 39.95, -105.245, 39.953)
+    terrain = read_terrain(pool, get_dataset(DatasetId.LIDAR_DTM), area)
+    assert terrain is not None and terrain.cell_m == 2
+
+    def draw(dataset_id: DatasetId) -> int:
+        picture, _ = draw_area(pool, get_dataset(dataset_id), area, terrain)
+        with MemoryFile(picture) as file, file.open() as image:
+            return image.width
+
+    asked.clear()
+    assert draw(DatasetId.LIDAR_DTM) == pytest.approx(214, abs=3)
+    assert asked == []  # The terrain is already as detailed as its data.
+    assert draw(DatasetId.LIDAR_1M) == pytest.approx(427, abs=3)
+    assert asked == [1]

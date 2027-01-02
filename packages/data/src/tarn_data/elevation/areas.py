@@ -21,7 +21,7 @@ from shapely.geometry import Polygon, mapping, shape
 from shapely.geometry.base import BaseGeometry
 
 from tarn_data.elevation.datasets import Dataset
-from tarn_data.elevation.export import to_preview
+from tarn_data.elevation.export import MAX_PREVIEW_PIXELS, to_preview
 from tarn_data.elevation.mosaic import (
     AreaTooLargeError,
     AreaTooSmallError,
@@ -125,6 +125,23 @@ def project(area: Polygon, source: CRS, target: CRS) -> Polygon:
     projected = shape(rasterio.warp.transform_geom(source, target, mapping(detailed)))
     assert isinstance(projected, Polygon)
     return projected
+
+
+def draw_area(
+    pool: ConnectionPool, dataset: Dataset, area: Polygon, terrain: Terrain
+) -> tuple[bytes, tuple[float, float, float, float]]:
+    """Draw an area in as much detail as the dataset has.
+
+    Its ``terrain`` often has larger cells, which keep searches fast but hide the detail.
+    """
+    crs = terrain.grid.crs
+    outline = project(area, CRS.from_epsg(4326), crs)
+    west, south, east, north = outline.bounds
+    cell = max(dataset.resolution_m, max(east - west, north - south) / MAX_PREVIEW_PIXELS)
+    # Reading again takes seconds, which a slightly sharper picture isn't worth.
+    if cell * 1.25 < terrain.cell_m:
+        terrain = read_cells(pool, dataset, crs, outline, outline, cell) or terrain
+    return draw_terrain(terrain)
 
 
 def draw_terrain(terrain: Terrain) -> tuple[bytes, tuple[float, float, float, float]]:

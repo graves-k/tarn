@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 from shapely.geometry import LineString, Point
-from tarn_data.elevation.areas import draw_terrain, parse_wkt
+from tarn_data.elevation.areas import draw_area, parse_wkt
 from tarn_data.elevation.datasets import DatasetId, VerticalDatum, get_dataset
 from tarn_data.maps.map_store import MapSource
 from tarn_data.remote import SourceUnavailableError
@@ -172,7 +172,7 @@ def create_road_area(request: RoadAreaRequest, pool: Pool) -> RoadAreaDetails:
                 502, "The USGS map of roads and water isn't answering. Try again in a few minutes"
             ) from error
 
-        preview, bounds = draw_terrain(terrain)
+        preview, bounds = draw_area(pool, dataset, outline, terrain)
         area = RoadArea(outline, terrain, maps.features)
         with pool.connection() as connection:
             area_id = save_area(connection, area, maps.mapped, preview)
